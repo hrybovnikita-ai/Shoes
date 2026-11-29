@@ -40,8 +40,10 @@ All `test/db-integrity.test.js` cases pass on isolated `shoes_test` (migrations 
 
 ## Git
 
-See commit output after push (hash, branch `main`).
+- **Commit:** `177dfcc` — `feat: enhance SHOES backend, security, testing and storefront`
+- **Branch:** `main`
+- **Push:** `origin/main` updated (`1732c43..177dfcc`)
 
 ## Vercel
 
-Checked after `git push` (auto-deploy if configured).
+No Shoes frontend deployment appeared in the default Vercel project list at audit time (latest linked deployments were another repo). If auto-deploy is wired for this GitHub repo, check the Vercel dashboard for commit `177dfcc`.
