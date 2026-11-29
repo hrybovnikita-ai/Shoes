@@ -72,12 +72,12 @@ const PRODUCT_COPY = {
     }
   },
   "8": {
-    "shortIntro": "Nike Terminator Low showcases Nike basketball DNA in a White colorway curated for the SHOES demo storefront. Herringbone traction grips hardwood for sharp cuts.",
-    "description": "Nike Terminator Low showcases Nike basketball DNA in a White colorway curated for the SHOES demo storefront. Herringbone traction grips hardwood for sharp cuts. Midfoot lockdown supports lateral moves and jumps. The upper relies on Leather and synthetic upper, cupsole traction, tuned for men's sizing across EU full runs. Impact-ready foam smooths landings during pick-up runs. Round it out with a rubber outsole tuned for grip on urban pavement and gym floors. Toe reinforcement adds durability without stiffening the forefoot. Padded collar eases heel rub during extended wear. Subtle perforations improve airflow on warm days. Contoured insole supports neutral arches for all-day standing. Toe reinforcement adds durability without stiffening the forefoot.",
+    "shortIntro": "Nike Terminator Low in University Blue — crisp white panels with Carolina blue overlays, Swoosh, and outsole for the SHOES demo storefront.",
+    "description": "Nike Terminator Low in University Blue pairs heritage basketball lines with a clean white-and-blue leather build. Herringbone traction grips hardwood for sharp cuts. Midfoot lockdown supports lateral moves and jumps. The upper relies on leather and synthetic panels, cupsole traction, tuned for men's sizing across EU full runs. Impact-ready foam smooths landings during pick-up runs. Round it out with a rubber outsole tuned for grip on urban pavement and gym floors. Padded collar eases heel rub during extended wear. Subtle perforations improve airflow on warm days.",
     "featureHighlights": {
       "materials": "Leather and synthetic upper",
       "comfort": "Herringbone traction grips hardwood for sharp cuts.",
-      "design": "Nike Nike Terminator Low in White.",
+      "design": "Nike Terminator Low in University Blue.",
       "use": "Midfoot lockdown supports lateral moves and jumps."
     }
   },
@@ -699,6 +699,66 @@ const PRODUCT_COPY = {
       "comfort": "Clean branding lands well with denim, cargos, and shorts.",
       "design": "ASICS ASICS Gel-Lyte III in Cream.",
       "use": "Retro shapes anchor capsule wardrobes without looking dated."
+    }
+  },
+  "71": {
+    "shortIntro": "Nike Pegasus 42 pairs reactive ReactX foam with full-length Air Zoom in a wolf grey and hot punch colorway built for daily training.",
+    "description": "Nike Pegasus 42 is tuned as the workhorse daily trainer in Nike's running line. An engineered mesh upper sheds heat while reflective Swoosh branding stays visible on dawn miles. The midsole stacks ReactX foam with a full-length Air Zoom unit for a snappy toe-off without harsh impact. A kicked-back heel collar reduces Achilles pressure on longer sessions. Waffle-inspired rubber under the forefoot adds grip on wet pavement. Sized for unisex EU 36–46 with aligned US and UK charts in this demo inventory.",
+    "featureHighlights": {
+      "materials": "Engineered mesh upper, ReactX foam, full-length Air Zoom",
+      "comfort": "Balanced cushioning for easy runs, gym sessions, and commuting.",
+      "design": "Wolf Grey upper with Hot Punch midsole accents and metallic Swoosh.",
+      "use": "Daily training, tempo efforts, and recovery miles."
+    }
+  },
+  "72": {
+    "shortIntro": "Nike Air Max Dn8 Black/Green uses eight-chamber Dynamic Air for wave-guided cushioning and a bold street-ready profile.",
+    "description": "Nike Air Max Dn8 Black/Green showcases Nike's Dynamic Air system with eight individually tuned Air chambers visible along the black midsole. A gradient mesh upper shifts from black into volt green waves that echo motion from toe to heel. The low collar keeps ankles free while the heel counter stabilizes landings. Rubber pods under high-wear zones extend durability for urban rotation. Demo stock spans full unisex sizing with moderate inventory across popular EU sizes.",
+    "featureHighlights": {
+      "materials": "Textured mesh upper, Dynamic Air midsole, rubber traction pods",
+      "comfort": "Progressive Air tuning softens heel strike and firms through forefoot push-off.",
+      "design": "Black/Green wave print with translucent green Air units.",
+      "use": "City running, lifestyle wear, and all-day cushioning."
+    }
+  },
+  "73": {
+    "shortIntro": "Nike Vomero Plus Vivid Purple delivers max ZoomX cushioning in a saturated purple racer for long days on your feet.",
+    "description": "Nike Vomero Plus Vivid Purple leans into max-stack running with a ZoomX core visible through the midfoot window. Horizontal mesh striations pull from heel to toe for a speed-line aesthetic. A fuchsia stability cage wraps the lateral midsole to keep landings centered on easy and long runs. The padded tongue and collar spread lace pressure evenly. Thick foam underfoot smooths sidewalk miles while the rubber outsole keeps wet-weather traction dependable.",
+    "featureHighlights": {
+      "materials": "Engineered mesh, ZoomX foam, TPU stability cage",
+      "comfort": "Soft, rocker-shaped platform for recovery days and marathons alike.",
+      "design": "Vivid Purple upper with magenta cage and silver Swoosh.",
+      "use": "Long runs, recovery days, and max-cushion training."
+    }
+  },
+  "74": {
+    "shortIntro": "Nike Alphafly 4 is a carbon-plated marathon shoe combining AtomKnit, dual Air Zoom pods, and a massive ZoomX stack.",
+    "description": "Nike Alphafly 4 targets race day with an AtomKnit upper that conforms without adding weight. Dual forefoot Air Zoom units sit inside a Total Orange midsole clip while a full-length carbon Flyplate drives propulsion. The exaggerated heel bevel eases transitions for efficient marathon pacing. Thin rubber forefoot coverage saves grams while exposed ZoomX at the midfoot flexes freely. Limited demo inventory reflects a premium race SKU across select sizes.",
+    "featureHighlights": {
+      "materials": "AtomKnit upper, ZoomX foam, carbon Flyplate, dual Air Zoom",
+      "comfort": "Firm, responsive ride optimized for racing—not soft daily miles.",
+      "design": "Sail knit with Total Orange accents and oversized black Swoosh.",
+      "use": "Marathons, half marathons, and fast interval workouts."
+    }
+  },
+  "75": {
+    "shortIntro": "Nike Vomero Premium layers premium materials atop a sculpted ReactX chassis with a visible heel Air channel.",
+    "description": "Nike Vomero Premium elevates the Vomero line with a pearl pink mesh upper and a thick white ReactX midsole sculpted with a central Air channel through the heel. The platform rocker encourages smooth transitions when walking or jogging. Reflective hits on the heel tab improve low-light visibility. A plush insole and generously padded collar suit travelers who want one shoe for hotel gyms and city exploration. Demo materials list premium mesh and synthetics with reinforced toe overlay.",
+    "featureHighlights": {
+      "materials": "Premium mesh and synthetics, ReactX midsole, heel Air chamber",
+      "comfort": "Plush step-in feel with stable guidance on longer urban days.",
+      "design": "Soft Pearl Pink with tonal laces and channelled white midsole.",
+      "use": "Premium daily trainer, travel, and smart-casual outfits."
+    }
+  },
+  "76": {
+    "shortIntro": "Nike Pegasus Plus 2 stacks full-length ZoomX in a volt colorway for runners who want Pegasus familiarity with more foam.",
+    "description": "Nike Pegasus Plus 2 revives the high-stack Pegasus silhouette with a full-length ZoomX midsole and lime volt mesh that reads fast even at café pace. A translucent midfoot stripe and perforated dot pattern add depth to the lateral side. Black interior lining contrasts the loud upper while a thin rubber outsole keeps weight in check. Air Zoom labeling on the forefoot nods to the line's heritage. Stocked across the full unisex size run in this demo warehouse.",
+    "featureHighlights": {
+      "materials": "Engineered mesh, full-length ZoomX, rubber outsole",
+      "comfort": "Soft, bouncy ride for easy days and uptempo training blocks.",
+      "design": "Volt green upper with black Swoosh and sculpted midsole lines.",
+      "use": "Daily miles, gym commutes, and bright streetwear fits."
     }
   }
 };

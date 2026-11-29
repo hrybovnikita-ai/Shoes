@@ -1,0 +1,196 @@
+/* Product details — fluid single column (320px–3840px), vertical layout preserved */
+
+:root {
+  --pdp-max: clamp(18rem, 94vw, 40rem);
+  --pdp-pad-x: clamp(12px, 3vw, 40px);
+  --pdp-pad-y: clamp(12px, 2.5vw, 28px);
+  --pdp-block-gap: clamp(12px, 1.8vw, 22px);
+  --pdp-gallery-max-h: min(58vh, clamp(260px, 72vw, 560px));
+  --pdp-title: clamp(1.65rem, 3.5vw + 0.5rem, 2.75rem);
+  --pdp-body: clamp(0.9rem, 0.85rem + 0.25vw, 1.05rem);
+}
+
+@media (min-width: 600px) {
+  :root {
+    --pdp-max: clamp(34rem, 88vw, 44rem);
+    --pdp-gallery-max-h: min(56vh, clamp(300px, 62vw, 620px));
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --pdp-max: clamp(36rem, 78vw, 46rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --pdp-max: clamp(40rem, 62vw, 52rem);
+    --pdp-gallery-max-h: min(54vh, clamp(380px, 42vw, 720px));
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --pdp-max: clamp(42rem, 58vw, 54rem);
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --pdp-max: clamp(44rem, 54vw, 56rem);
+    --pdp-gallery-max-h: min(52vh, clamp(400px, 38vw, 760px));
+  }
+}
+
+@media (min-width: 1920px) {
+  :root {
+    --pdp-max: clamp(46rem, 48vw, 58rem);
+    --pdp-gallery-max-h: min(50vh, 800px);
+  }
+}
+
+@media (min-width: 2560px) {
+  :root {
+    --pdp-max: min(60rem, 44vw);
+    --pdp-gallery-max-h: min(48vh, 860px);
+  }
+}
+
+@media (min-width: 3840px) {
+  :root {
+    --pdp-max: min(68rem, 38vw);
+    --pdp-title: clamp(2rem, 1.5vw + 1rem, 3rem);
+  }
+}
+
+.app .shoe-product-page {
+  width: 100%;
+  max-width: var(--pdp-max);
+  margin-inline: auto;
+  padding: var(--pdp-pad-y) var(--pdp-pad-x) clamp(72px, 10vw, 120px);
+  box-sizing: border-box;
+}
+
+.app .shoe-product-single {
+  gap: var(--pdp-block-gap);
+}
+
+.app .shoe-product-hero-copy h1 {
+  font-size: var(--pdp-title);
+}
+
+.app .shoe-intro,
+.app .shoe-copy-block p {
+  font-size: var(--pdp-body);
+}
+
+.app .shoe-gallery-swiper {
+  aspect-ratio: 4 / 3;
+  max-height: var(--pdp-gallery-max-h);
+  height: auto;
+}
+
+@media (min-width: 768px) {
+  .app .shoe-gallery-swiper {
+    aspect-ratio: 1 / 1;
+  }
+}
+
+.app .shoe-gallery-slide-hit img,
+.app .shoe-gallery-swiper .product-image-el {
+  object-fit: contain;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  margin-inline: auto;
+}
+
+.app .shoe-feature-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 1.5vw, 16px);
+}
+
+@media (min-width: 900px) {
+  .app .shoe-feature-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.app .shoe-size-grid {
+  grid-template-columns: repeat(auto-fill, minmax(clamp(44px, 11vw, 72px), 1fr));
+  gap: clamp(6px, 1.2vw, 10px);
+}
+
+@media (min-width: 600px) {
+  .app .shoe-size-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .app .shoe-size-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    max-width: 100%;
+  }
+}
+
+.app .shoe-specs-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 768px) {
+  .app .shoe-specs-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .app .shoe-specs-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.app .shoe-actions {
+  grid-template-columns: 1fr 1fr auto;
+}
+
+@media (max-width: 640px) {
+  .app .shoe-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .app .shoe-fav-btn {
+    width: 100%;
+  }
+}
+
+.app .shoe-product-stack .row-grid,
+.app .shoe-product-stack .product-grid.row-grid {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Landscape phones & short viewports */
+@media (max-height: 520px) and (orientation: landscape) {
+  .app .shoe-product-page {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  .app .shoe-gallery-swiper {
+    aspect-ratio: 16 / 10;
+    max-height: min(75vh, 340px);
+  }
+
+  .app .shoe-glass-panel {
+    padding: clamp(12px, 2vw, 16px);
+  }
+}
+
+/* Tablet landscape */
+@media (min-width: 768px) and (max-width: 1180px) and (orientation: landscape) {
+  .app .shoe-gallery-swiper {
+    max-height: min(62vh, 480px);
+  }
+}

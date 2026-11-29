@@ -42,7 +42,7 @@ test("health, config and API index", async () => {
 
 test("product listing, search, filters, sorting, details, related", async () => {
   const all = await api(base, "GET", "/products");
-  assert.equal(all.body.count, 70);
+  assert.equal(all.body.count, 76);
   const s = await api(base, "GET", "/products?search=jordan");
   assert.ok(s.body.products.some((p) => /jordan/i.test(p.name)));
   const cat = await api(base, "GET", "/products?category=Running");
@@ -71,7 +71,7 @@ test("cart quote uses DB prices and validates promo codes", async () => {
   assert.equal(q.status, 200);
   assert.deepEqual(
     [q.body.totals.subtotalCents, q.body.totals.discountCents, q.body.totals.shippingCents, q.body.totals.totalCents],
-    [15000, 2250, 0, 12750]
+    [15000, 4500, 0, 10500]
   );
   assert.equal((await api(base, "POST", "/cart/quote", { body: { items: [{ id: 1, size: 42, quantity: 1 }], promoCode: "FREE100" } })).status, 400);
   assert.equal((await api(base, "POST", "/cart/quote", { body: { items: [{ id: 1, size: 13, quantity: 1 }] } })).status, 400);

@@ -1,0 +1,451 @@
+/* SHOES — Responsive design system (320px–3840px) */
+
+:root {
+  --touch-min: 44px;
+  --container-max: 1520px;
+  --container-pad: clamp(14px, 2.2vw, 48px);
+  --fluid-body: clamp(0.875rem, 0.82rem + 0.35vw, 1.0625rem);
+  --fluid-h1: clamp(2.25rem, 1.1rem + 4.2vw, 5.5rem);
+  --fluid-h2: clamp(1.5rem, 1rem + 2vw, 2.875rem);
+  --fluid-h3: clamp(1.125rem, 0.95rem + 0.8vw, 1.375rem);
+  --header-stack: calc(42px + 72px);
+  --grid-gap: clamp(12px, 1.1vw, 24px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+html {
+  min-width: 320px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  font-size: var(--fluid-body);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+  padding-bottom: var(--safe-bottom);
+}
+
+.app {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+}
+
+.app .container {
+  width: min(var(--container-max), 100% - var(--container-pad) * 2);
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline: max(var(--container-pad), var(--safe-left), var(--safe-right));
+  box-sizing: border-box;
+}
+
+@media (min-width: 1920px) {
+  :root {
+    --container-max: 1760px;
+  }
+}
+
+@media (min-width: 2560px) {
+  :root {
+    --container-max: 2200px;
+    --container-pad: clamp(24px, 2vw, 64px);
+  }
+}
+
+@media (min-width: 3840px) {
+  :root {
+    --container-max: 2800px;
+  }
+}
+
+/* Fluid type on key surfaces */
+.app .hero h1 {
+  font-size: var(--fluid-h1);
+}
+
+.app .section h2,
+.app .section-heading h2 {
+  font-size: var(--fluid-h2);
+}
+
+.app .product-details h3 {
+  font-size: var(--fluid-h3);
+}
+
+/* Product catalog grid — 1–6 columns */
+.app .product-grid,
+.app .product-grid.row-grid,
+#catalog-grid.product-grid {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: var(--grid-gap);
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+@media (min-width: 390px) {
+  .app .product-grid,
+  .app .product-grid.row-grid,
+  #catalog-grid.product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .app .product-grid,
+  .app .product-grid.row-grid,
+  #catalog-grid.product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .app .product-grid,
+  .app .product-grid.row-grid,
+  #catalog-grid.product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1440px) {
+  .app .product-grid,
+  .app .product-grid.row-grid,
+  #catalog-grid.product-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1920px) {
+  .app .product-grid,
+  .app .product-grid.row-grid,
+  #catalog-grid.product-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Category grids */
+.app .category-grid {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: var(--grid-gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 600px) {
+  .app .category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .app .category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1440px) {
+  .app .category-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Images & cards — no distortion / overflow */
+.app .product-card,
+.app .category-card,
+.app .favorite-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app .product-photo {
+  aspect-ratio: 1 / 1;
+  height: auto;
+  min-height: clamp(140px, 28vw, 320px);
+  max-height: none;
+}
+
+.app .product-photo img,
+.app .product-photo .product-image-frame,
+.app .product-photo .product-image-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.app .category-card img {
+  object-fit: cover;
+}
+
+.product-image-frame {
+  max-width: 100%;
+}
+
+.product-image-el {
+  object-fit: contain;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Header & mobile navigation */
+.announcement {
+  padding-inline: max(12px, var(--safe-left), var(--safe-right));
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.header {
+  top: var(--safe-top);
+  padding-top: 0;
+}
+
+.nav {
+  flex-wrap: nowrap;
+  min-width: 0;
+  gap: clamp(8px, 1.5vw, 24px);
+}
+
+.logo {
+  font-size: clamp(1.35rem, 1rem + 1.5vw, 1.9rem);
+  flex-shrink: 0;
+}
+
+.nav-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+@media (min-width: 1025px) {
+  .nav-scrim {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  .nav-links.open {
+    position: fixed;
+    top: calc(var(--header-stack) + var(--safe-top));
+    left: max(12px, var(--safe-left));
+    right: max(12px, var(--safe-right));
+    z-index: 35;
+    max-height: min(70dvh, 520px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px;
+    border-radius: 20px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.72));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  .nav-links.open a,
+  .nav-links.open .nav-primary-item,
+  .nav-links.open button,
+  .mobile-only-links button,
+  .mobile-only-links a {
+    min-height: var(--touch-min);
+    display: flex;
+    align-items: center;
+    touch-action: manipulation;
+  }
+
+  .menu-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+    touch-action: manipulation;
+  }
+
+  .icon-btn,
+  .account-trigger {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+    touch-action: manipulation;
+  }
+}
+
+@media (min-width: 1025px) {
+  .menu-btn {
+    display: none !important;
+  }
+
+  .nav-links {
+    display: flex !important;
+    position: static;
+    flex-direction: row;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* Forms, modals, drawers */
+.overlay,
+.drawer,
+.auth-modal,
+.product-modal,
+.quick-view-dialog {
+  max-width: 100vw;
+}
+
+.drawer {
+  width: min(460px, 100vw - var(--safe-left) - var(--safe-right));
+  padding-bottom: max(26px, var(--safe-bottom));
+}
+
+.auth-modal,
+.product-modal {
+  width: min(100%, calc(100vw - 28px));
+  max-height: min(95dvh, 900px);
+}
+
+.search-panel-glass {
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 24px);
+}
+
+.checkout-page,
+.payment-page,
+.account-page,
+.auth-page-shell {
+  padding-inline: max(clamp(16px, 3vw, 32px), var(--safe-left), var(--safe-right));
+  padding-bottom: max(64px, calc(48px + var(--safe-bottom)));
+  box-sizing: border-box;
+}
+
+/* Checkout / payment / account */
+.checkout-layout,
+.payment-layout,
+.checkout-container,
+.account-container,
+.success-container {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.account-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Admin */
+.shoes-admin {
+  min-width: 0;
+  max-width: 100vw;
+}
+
+.admin-main {
+  min-width: 0;
+  padding: clamp(16px, 2.5vw, 35px);
+  padding-bottom: max(20px, var(--safe-bottom));
+}
+
+.admin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Live support — safe areas on phones */
+.support-fab {
+  right: max(16px, var(--safe-right));
+  bottom: max(16px, var(--safe-bottom));
+}
+
+.support-panel {
+  right: max(12px, var(--safe-right));
+  left: max(12px, var(--safe-left));
+  width: auto;
+  max-width: 390px;
+  margin-left: auto;
+  bottom: max(84px, calc(68px + var(--safe-bottom)));
+}
+
+@media (max-width: 480px) {
+  .support-panel {
+    height: min(72dvh, 560px);
+  }
+}
+
+/* Landscape phones */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero {
+    min-height: 0;
+  }
+
+  .nav-links.open {
+    max-height: calc(100dvh - var(--header-stack) - 16px);
+  }
+}
+
+/* Ultra-wide: cap line length in prose blocks */
+@media (min-width: 1920px) {
+  .app .hero p,
+  .app .section-heading p {
+    max-width: 52ch;
+  }
+}
+
+/* Product details — min-width guard (fluid widths in product-responsive.css) */
+.app .shoe-product-single,
+.app .shoe-product-gallery-shell,
+.app .shoe-glass-panel,
+.app .shoe-product-stack {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Checkout / account / payment — fluid shells */
+.app .checkout-shell,
+.app .payment-shell,
+.app .account-container {
+  width: min(100%, var(--container-max));
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline: max(var(--container-pad), var(--safe-left), var(--safe-right));
+  box-sizing: border-box;
+}
+
+.app .checkout-summary-glass,
+.app .checkout-form-glass {
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .app .payment-shell,
+  .app .checkout-shell {
+    width: min(100%, clamp(40rem, 70vw, 72rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-links.open {
+    scroll-behavior: auto;
+  }
+}

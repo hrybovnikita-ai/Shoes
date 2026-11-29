@@ -25,9 +25,15 @@ function promoPercent(code) {
   return Object.prototype.hasOwnProperty.call(PROMO_CODES, c) ? PROMO_CODES[c] : 0;
 }
 
-function isValidPromoCode(code) {
+function isValidPromoCodeFormat(code) {
   const c = normalizePromoCode(code);
-  return c === "" || Object.prototype.hasOwnProperty.call(PROMO_CODES, c);
+  if (c === "") return true;
+  if (Object.prototype.hasOwnProperty.call(PROMO_CODES, c)) return true;
+  return /^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(c);
+}
+
+function isValidPromoCode(code) {
+  return isValidPromoCodeFormat(code);
 }
 
 function toCents(dollars) {
@@ -81,6 +87,7 @@ export {
   normalizePromoCode,
   promoPercent,
   isValidPromoCode,
+  isValidPromoCodeFormat,
   toCents,
   centsToDollars,
   formatCents,

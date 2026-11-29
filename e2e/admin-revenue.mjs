@@ -2,11 +2,12 @@
 // Uses real local PostgreSQL and Express; only browser identity is stubbed.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { DEFAULT_E2E_FRONTEND, assertLocalE2eBase } from './local-dev-host.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { pool, resetDb, startServer, api, tokenFor } = require('../backend/test/helpers');
-const BASE = process.env.E2E_BASE_URL || 'http://localhost:5173';
-if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) throw new Error('Localhost only');
+const BASE = process.env.E2E_BASE_URL || DEFAULT_E2E_FRONTEND;
+assertLocalE2eBase(BASE);
 let server, browser;
 try {
   browser = await chromium.launch();

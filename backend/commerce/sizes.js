@@ -10,10 +10,19 @@ async function chart(brand) {
   return rows.map(r=>({...r,eu:Number(r.eu),us:Number(r.us),uk:Number(r.uk),foot_cm:Number(r.foot_cm)}));
  });
 }
-function recommend(rows,cm) {
- cm=number(cm,15,40,'foot length');
- if(!rows.length||cm<rows[0].foot_cm-0.5||cm>rows.at(-1).foot_cm) return null;
- return rows.find(r=>r.foot_cm>=cm)||null;
+function recommend(rows, cm) {
+  cm = number(cm, 15, 40, "foot length");
+  if (!rows.length) return null;
+  let best = rows[0];
+  let diff = Math.abs(rows[0].foot_cm - cm);
+  for (const row of rows) {
+    const d = Math.abs(row.foot_cm - cm);
+    if (d < diff) {
+      best = row;
+      diff = d;
+    }
+  }
+  return diff <= 1.25 ? best : null;
 }
 async function savePreference(user,body) {
  const brand=text(body.brand,80,'brand').toLowerCase(),eu=number(body.eu,20,55,'EU size');

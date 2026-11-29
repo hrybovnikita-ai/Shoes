@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import NotificationBell from "./NotificationBell";
 
 const PRIMARY_NAV = [
   { label: "Home", to: "/" },
@@ -87,6 +88,7 @@ function AccountMenu({ user, go, onLogout }) {
             <strong>{user.displayName || "SHOES Member"}</strong>
             <small>{user.email}</small>
           </div>
+          {item("Notifications", "/notifications")}
           {item("My Account", "/account")}
           {item("My Orders", "/account#orders")}
           {item("My Favorites", "/account#favorites")}
@@ -116,6 +118,15 @@ export default function SiteHeader({ go, path, cartCount, favoritesCount, onOpen
   const showNavPill = useDesktopNavPill();
   const [mobileMenu, setMobileMenu] = useState(false);
 
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1025px)");
+    const onChange = () => {
+      if (mq.matches) setMobileMenu(false);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   const navSpring = reduceMotion
     ? { duration: 0 }
     : { type: "spring", stiffness: 420, damping: 38, mass: 0.85 };
@@ -123,8 +134,13 @@ export default function SiteHeader({ go, path, cartCount, favoritesCount, onOpen
   useEffect(() => {
     if (!mobileMenu) return undefined;
     const esc = (e) => e.key === "Escape" && setMobileMenu(false);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     document.addEventListener("keydown", esc);
-    return () => document.removeEventListener("keydown", esc);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener("keydown", esc);
+    };
   }, [mobileMenu]);
 
   const nav = (to) => {
@@ -159,6 +175,14 @@ export default function SiteHeader({ go, path, cartCount, favoritesCount, onOpen
 
   return (
     <>
+      {mobileMenu && (
+        <button
+          type="button"
+          className="nav-scrim"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileMenu(false)}
+        />
+      )}
       <div className="announcement">
         FREE SHIPPING ON ORDERS OVER $150
         <span>✦</span>
@@ -196,7 +220,7 @@ export default function SiteHeader({ go, path, cartCount, favoritesCount, onOpen
                 ) : (
                   <>
                     {link("Sign In", "/login")}
-                    {link("Create Account", "/register")}
+                    {link("Sign Up", "/register")}
                   </>
                 )}
                 <button type="button" className="theme-toggle" onClick={onToggleTheme}>
@@ -207,6 +231,7 @@ export default function SiteHeader({ go, path, cartCount, favoritesCount, onOpen
           </div>
 
           <div className="nav-actions">
+            {user ? <NotificationBell /> : null}
             <button type="button" className="icon-btn search-trigger" onClick={() => nav("/shop?focus=search")} aria-label="Search">
               ⌕ <span>Search</span>
             </button>
@@ -224,9 +249,14 @@ export default function SiteHeader({ go, path, cartCount, favoritesCount, onOpen
             ) : user ? (
               <AccountMenu user={user} go={nav} onLogout={onLogout} />
             ) : (
-              <button type="button" className="account-btn" onClick={() => nav("/login")}>
-                Sign In
-              </button>
+              <div className="header-auth desktop-only">
+                <button type="button" className="header-auth-btn header-auth-signin" onClick={() => nav("/login")}>
+                  Sign In
+                </button>
+                <button type="button" className="header-auth-btn header-auth-signup" onClick={() => nav("/register")}>
+                  Sign Up
+                </button>
+              </div>
             )}
 
             <button type="button" className="theme-toggle desktop-only" onClick={onToggleTheme} aria-label="Toggle color theme">

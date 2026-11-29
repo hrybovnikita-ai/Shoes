@@ -2,6 +2,17 @@
   "name": "shoes-e2e",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node run-e2e.mjs", "test:admin": "node admin-revenue.mjs" },
-  "devDependencies": { "playwright": "^1.65.0" }
+  "scripts": {
+    "test": "node run-e2e.mjs",
+    "test:auth": "node auth-clerk.mjs",
+    "test:admin": "node admin-revenue.mjs",
+    "test:features": "node features-live.mjs",
+    "test:search-returns": "node search-returns.mjs",
+    "test:responsive": "node responsive-layouts.mjs",
+    "test:platform": "node platform-systems.mjs"
+  },
+  "devDependencies": {
+    "@clerk/testing": "^1.14.12",
+    "playwright": "^1.65.0"
+  }
 }

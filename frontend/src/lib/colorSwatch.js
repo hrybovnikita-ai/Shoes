@@ -5,6 +5,7 @@ const NAMED = {
   red: "#c41e3a",
   navy: "#1a2a4a",
   blue: "#2563eb",
+  "university blue": "#4b9cd3",
   grey: "#6b7280",
   gray: "#6b7280",
   green: "#16a34a",

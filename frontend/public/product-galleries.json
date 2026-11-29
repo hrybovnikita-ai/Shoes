@@ -1,18 +1,30 @@
 {
-  "generatedAt": "2026-11-25T12:38:09.725Z",
+  "generatedAt": "2026-11-29T16:21:05.525Z",
   "bySlug": {
     "nike-nike-air-max-270": {
       "id": 1,
       "name": "Nike Air Max 270",
       "items": [
         {
-          "url": "/images/products/nike-nike-air-max-270.webp",
-          "angle": "primary",
-          "label": "Primary",
+          "url": "/images/galleries/nike-nike-air-max-270/three-quarter.png",
+          "angle": "three-quarter",
+          "label": "3/4 front",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-air-max-270/back.png",
+          "angle": "back",
+          "label": "Back view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-air-max-270/top.png",
+          "angle": "top",
+          "label": "Top view",
           "verified": true
         }
       ],
-      "verifiedCount": 1
+      "verifiedCount": 3
     },
     "adidas-adidas-ultraboost": {
       "id": 2,
@@ -71,13 +83,19 @@
       "name": "Nike Air Force 1 '07",
       "items": [
         {
-          "url": "/images/products/nike-nike-air-force-1-07.webp",
-          "angle": "primary",
-          "label": "Primary",
+          "url": "/images/galleries/nike-nike-air-force-1-07/side.jpg",
+          "angle": "side",
+          "label": "Side view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-air-force-1-07/top.png",
+          "angle": "top",
+          "label": "Top view",
           "verified": true
         }
       ],
-      "verifiedCount": 1
+      "verifiedCount": 2
     },
     "nike-nike-air-max-90": {
       "id": 7,
@@ -97,13 +115,25 @@
       "name": "Nike Terminator Low",
       "items": [
         {
-          "url": "/images/products/nike-nike-terminator-low.webp",
-          "angle": "primary",
-          "label": "Primary",
+          "url": "/images/galleries/nike-nike-terminator-low/side.jpg",
+          "angle": "side",
+          "label": "Side view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-terminator-low/three-quarter.png",
+          "angle": "three-quarter",
+          "label": "3/4 front",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-terminator-low/detail.jpg",
+          "angle": "detail",
+          "label": "Detail",
           "verified": true
         }
       ],
-      "verifiedCount": 1
+      "verifiedCount": 3
     },
     "nike-nike-dunk-low": {
       "id": 9,
@@ -136,13 +166,19 @@
       "name": "Adidas Campus 00s",
       "items": [
         {
-          "url": "/images/products/adidas-adidas-campus-00s.webp",
-          "angle": "primary",
-          "label": "Primary",
+          "url": "/images/galleries/adidas-adidas-campus-00s/three-quarter.jpg",
+          "angle": "three-quarter",
+          "label": "3/4 front",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/adidas-adidas-campus-00s/back.png",
+          "angle": "back",
+          "label": "Back view",
           "verified": true
         }
       ],
-      "verifiedCount": 1
+      "verifiedCount": 2
     },
     "adidas-adidas-gazelle": {
       "id": 12,
@@ -235,9 +271,9 @@
       ],
       "verifiedCount": 1
     },
-    "puma-puma-palermo": {
+    "puma-puma-speedcat": {
       "id": 19,
-      "name": "Puma Palermo",
+      "name": "Puma Speedcat",
       "items": [
         {
           "url": "/images/products/puma-puma-palermo.webp",
@@ -261,9 +297,9 @@
       ],
       "verifiedCount": 1
     },
-    "asics-asics-gel-cumulus-25": {
+    "asics-asics-gel-cumulus-22": {
       "id": 21,
-      "name": "ASICS GEL-CUMULUS 25",
+      "name": "ASICS GEL-Cumulus 22",
       "items": [
         {
           "url": "/images/products/asics-asics-gel-cumulus-25.webp",
@@ -313,9 +349,9 @@
       ],
       "verifiedCount": 1
     },
-    "converse-converse-run-star-hike": {
+    "nike-nike-dunk-high-retro": {
       "id": 25,
-      "name": "Converse Run Star Hike",
+      "name": "Nike Dunk High Retro",
       "items": [
         {
           "url": "/images/products/converse-converse-run-star-hike.webp",
@@ -417,9 +453,9 @@
       ],
       "verifiedCount": 1
     },
-    "salomon-salomon-xt-6": {
+    "salomon-salomon-snowcross-adv": {
       "id": 33,
-      "name": "Salomon XT-6",
+      "name": "Salomon Snowcross ADV",
       "items": [
         {
           "url": "/images/products/salomon-salomon-xt-6.webp",
@@ -456,9 +492,9 @@
       ],
       "verifiedCount": 1
     },
-    "under-armour-ua-hovr-mega": {
+    "under-armour-ua-hovr-havoc": {
       "id": 36,
-      "name": "UA HOVR Mega",
+      "name": "UA HOVR Havoc",
       "items": [
         {
           "url": "/images/products/under-armour-ua-hovr-mega.webp",
@@ -495,9 +531,9 @@
       ],
       "verifiedCount": 1
     },
-    "new-balance-new-balance-fresh-foam-x-1080": {
+    "new-balance-new-balance-fresh-foam-1080": {
       "id": 39,
-      "name": "New Balance Fresh Foam X 1080",
+      "name": "New Balance Fresh Foam 1080",
       "items": [
         {
           "url": "/images/products/new-balance-new-balance-fresh-foam-x-1080.webp",
@@ -508,9 +544,9 @@
       ],
       "verifiedCount": 1
     },
-    "puma-puma-deviate-nitro": {
+    "puma-puma-smash-leather": {
       "id": 40,
-      "name": "Puma Deviate Nitro",
+      "name": "Puma Smash Leather",
       "items": [
         {
           "url": "/images/products/puma-puma-deviate-nitro.webp",
@@ -651,9 +687,9 @@
       ],
       "verifiedCount": 1
     },
-    "nike-nike-zoom-fly-5": {
+    "nike-nike-v2k": {
       "id": 51,
-      "name": "Nike Zoom Fly 5",
+      "name": "Nike V2K",
       "items": [
         {
           "url": "/images/products/nike-nike-zoom-fly-5.webp",
@@ -664,9 +700,9 @@
       ],
       "verifiedCount": 1
     },
-    "adidas-adidas-supernova-rise": {
+    "adidas-adidas-samba-decon": {
       "id": 52,
-      "name": "Adidas Supernova Rise",
+      "name": "Adidas Samba Decon",
       "items": [
         {
           "url": "/images/products/adidas-adidas-supernova-rise.webp",
@@ -677,9 +713,9 @@
       ],
       "verifiedCount": 1
     },
-    "new-balance-new-balance-880v14": {
+    "new-balance-new-balance-515": {
       "id": 53,
-      "name": "New Balance 880v14",
+      "name": "New Balance 515",
       "items": [
         {
           "url": "/images/products/new-balance-new-balance-880v14.webp",
@@ -716,9 +752,9 @@
       ],
       "verifiedCount": 1
     },
-    "new-balance-new-balance-327": {
+    "new-balance-new-balance-480": {
       "id": 56,
-      "name": "New Balance 327",
+      "name": "New Balance 480",
       "items": [
         {
           "url": "/images/products/new-balance-new-balance-327.webp",
@@ -729,9 +765,9 @@
       ],
       "verifiedCount": 1
     },
-    "nike-nike-giannis-immortality-3": {
+    "nike-nike-air-max-uptempo": {
       "id": 57,
-      "name": "Nike Giannis Immortality 3",
+      "name": "Nike Air Max Uptempo",
       "items": [
         {
           "url": "/images/products/nike-nike-giannis-immortality-3.webp",
@@ -742,9 +778,9 @@
       ],
       "verifiedCount": 1
     },
-    "jordan-air-jordan-luka-3": {
+    "jordan-air-jordan-luka-2": {
       "id": 58,
-      "name": "Air Jordan Luka 3",
+      "name": "Air Jordan Luka 2",
       "items": [
         {
           "url": "/images/products/jordan-air-jordan-luka-3.webp",
@@ -755,9 +791,9 @@
       ],
       "verifiedCount": 1
     },
-    "adidas-adidas-harden-vol-7": {
+    "jordan-air-jordan-xiii-retro": {
       "id": 59,
-      "name": "Adidas Harden Vol. 7",
+      "name": "Air Jordan XIII Retro",
       "items": [
         {
           "url": "/images/products/adidas-adidas-harden-vol-7.webp",
@@ -781,9 +817,9 @@
       ],
       "verifiedCount": 1
     },
-    "adidas-adidas-busenitz": {
+    "nike-nike-sb-dunk-low-pro": {
       "id": 61,
-      "name": "Adidas Busenitz",
+      "name": "Nike SB Dunk Low Pro",
       "items": [
         {
           "url": "/images/products/adidas-adidas-busenitz.webp",
@@ -794,9 +830,9 @@
       ],
       "verifiedCount": 1
     },
-    "vans-vans-era": {
+    "vans-vans-authentic-black": {
       "id": 62,
-      "name": "Vans Era",
+      "name": "Vans Authentic",
       "items": [
         {
           "url": "/images/products/vans-vans-era.webp",
@@ -806,6 +842,332 @@
         }
       ],
       "verifiedCount": 1
+    },
+    "nike-nike-air-max-97": {
+      "id": 63,
+      "name": "Nike Air Max 97",
+      "items": [
+        {
+          "url": "/images/products/nike-nike-air-max-97.webp",
+          "angle": "primary",
+          "label": "Primary",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 1
+    },
+    "nike-nike-killshot-2": {
+      "id": 64,
+      "name": "Nike Killshot 2",
+      "items": [
+        {
+          "url": "/images/products/nike-nike-killshot-2.webp",
+          "angle": "primary",
+          "label": "Primary",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 1
+    },
+    "reebok-reebok-gl6000": {
+      "id": 65,
+      "name": "Reebok GL6000",
+      "items": [
+        {
+          "url": "/images/products/reebok-reebok-gl6000.webp",
+          "angle": "primary",
+          "label": "Primary",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 1
+    },
+    "adidas-adidas-samba-og-black": {
+      "id": 66,
+      "name": "Adidas Samba OG",
+      "items": [
+        {
+          "url": "/images/products/adidas-adidas-samba-og-black.webp",
+          "angle": "primary",
+          "label": "Primary",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 1
+    },
+    "reebok-reebok-workout-plus": {
+      "id": 67,
+      "name": "Reebok Workout Plus",
+      "items": [
+        {
+          "url": "/images/products/reebok-reebok-workout-plus.webp",
+          "angle": "primary",
+          "label": "Primary",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 1
+    },
+    "puma-puma-speedcat-ballet": {
+      "id": 68,
+      "name": "Puma Speedcat Ballet",
+      "items": [
+        {
+          "url": "/images/products/puma-puma-speedcat-ballet.webp",
+          "angle": "primary",
+          "label": "Primary",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 1
+    },
+    "nike-nike-sb-dunk-low-pro-2023": {
+      "id": 69,
+      "name": "Nike SB Dunk Low Pro",
+      "items": [
+        {
+          "url": "/images/products/nike-nike-sb-dunk-low-pro-2023.webp",
+          "angle": "primary",
+          "label": "Primary",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 1
+    },
+    "asics-asics-gel-lyte-iii": {
+      "id": 70,
+      "name": "ASICS Gel-Lyte III",
+      "items": [
+        {
+          "url": "/images/products/asics-asics-gel-lyte-iii.webp",
+          "angle": "primary",
+          "label": "Primary",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 1
+    },
+    "nike-nike-pegasus-42": {
+      "id": 71,
+      "name": "Nike Pegasus 42",
+      "items": [
+        {
+          "url": "/images/galleries/nike-nike-pegasus-42/side.webp",
+          "angle": "side",
+          "label": "Side view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-pegasus-42/three-quarter.webp",
+          "angle": "three-quarter",
+          "label": "3/4 front",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-pegasus-42/back.webp",
+          "angle": "back",
+          "label": "Back view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-pegasus-42/top.webp",
+          "angle": "top",
+          "label": "Top view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-pegasus-42/detail.webp",
+          "angle": "detail",
+          "label": "Detail",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 5
+    },
+    "nike-nike-air-max-dn8-black-green": {
+      "id": 72,
+      "name": "Nike Air Max Dn8 Black/Green",
+      "items": [
+        {
+          "url": "/images/galleries/nike-nike-air-max-dn8-black-green/side.webp",
+          "angle": "side",
+          "label": "Side view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-air-max-dn8-black-green/three-quarter.webp",
+          "angle": "three-quarter",
+          "label": "3/4 front",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-air-max-dn8-black-green/back.webp",
+          "angle": "back",
+          "label": "Back view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-air-max-dn8-black-green/top.webp",
+          "angle": "top",
+          "label": "Top view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-air-max-dn8-black-green/detail.webp",
+          "angle": "detail",
+          "label": "Detail",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 5
+    },
+    "nike-nike-vomero-plus-vivid-purple": {
+      "id": 73,
+      "name": "Nike Vomero Plus Vivid Purple",
+      "items": [
+        {
+          "url": "/images/galleries/nike-nike-vomero-plus-vivid-purple/side.webp",
+          "angle": "side",
+          "label": "Side view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-vomero-plus-vivid-purple/three-quarter.webp",
+          "angle": "three-quarter",
+          "label": "3/4 front",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-vomero-plus-vivid-purple/front.webp",
+          "angle": "front",
+          "label": "Front view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-vomero-plus-vivid-purple/top.webp",
+          "angle": "top",
+          "label": "Top view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-vomero-plus-vivid-purple/detail.webp",
+          "angle": "detail",
+          "label": "Detail",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 5
+    },
+    "nike-nike-alphafly-4": {
+      "id": 74,
+      "name": "Nike Alphafly 4",
+      "items": [
+        {
+          "url": "/images/galleries/nike-nike-alphafly-4/side.webp",
+          "angle": "side",
+          "label": "Side view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-alphafly-4/three-quarter.webp",
+          "angle": "three-quarter",
+          "label": "3/4 front",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-alphafly-4/back.webp",
+          "angle": "back",
+          "label": "Back view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-alphafly-4/top.webp",
+          "angle": "top",
+          "label": "Top view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-alphafly-4/detail.webp",
+          "angle": "detail",
+          "label": "Detail",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 5
+    },
+    "nike-nike-vomero-premium": {
+      "id": 75,
+      "name": "Nike Vomero Premium",
+      "items": [
+        {
+          "url": "/images/galleries/nike-nike-vomero-premium/side.webp",
+          "angle": "side",
+          "label": "Side view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-vomero-premium/three-quarter.webp",
+          "angle": "three-quarter",
+          "label": "3/4 front",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-vomero-premium/back.webp",
+          "angle": "back",
+          "label": "Back view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-vomero-premium/top.webp",
+          "angle": "top",
+          "label": "Top view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-vomero-premium/detail.webp",
+          "angle": "detail",
+          "label": "Detail",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 5
+    },
+    "nike-nike-pegasus-plus-2": {
+      "id": 76,
+      "name": "Nike Pegasus Plus 2",
+      "items": [
+        {
+          "url": "/images/galleries/nike-nike-pegasus-plus-2/side.webp",
+          "angle": "side",
+          "label": "Side view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-pegasus-plus-2/three-quarter.webp",
+          "angle": "three-quarter",
+          "label": "3/4 front",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-pegasus-plus-2/back.webp",
+          "angle": "back",
+          "label": "Back view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-pegasus-plus-2/top.webp",
+          "angle": "top",
+          "label": "Top view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-pegasus-plus-2/detail.webp",
+          "angle": "detail",
+          "label": "Detail",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 5
     }
   }
 }

@@ -4,7 +4,7 @@ const inventory = require("./commerce/inventory");
 const { CommerceError } = require("./commerce/common");
 const customizer = require("./lib/customizer");
 const tracking = require("./tracking/service");
-const { pool, productRow, orderRow, parseItems, CANCELLABLE_STATUSES } = require("./db");
+const { pool, productRow, orderRow, parseItems, CANCELLABLE_STATUSES, NON_CANCELLABLE_FULFILLMENT } = require("./db");
 const { allowedSizes } = require("./data");
 const { generateReceipt } = require("./receipt");
 const email = require("./email");
@@ -14,6 +14,14 @@ const stripe = require("./lib/stripe");
 const log = require("./lib/logger");
 const { pendingMigrations } = require("./lib/migrate");
 const cors = require("./cors");
+const giftcards = require("./giftcards/service");
+const fraud = require("./security/fraud");
+const warehouse = require("./warehouse/service");
+const audit = require("./security/audit");
+const outbox = require("./events/outbox");
+const promotions = require("./promotions/engine");
+const cacheService = require("./cache/service");
+const jobs = require("./jobs/service");
 
 // ==========================================
 // HELPERS
@@ -40,14 +48,18 @@ function frontendOrigin(req) {
     .filter(Boolean);
   const origin = typeof req.get("origin") === "string" ? req.get("origin").trim().replace(/\/+$/, "") : "";
   if (origin && cors.isAllowedOrigin(origin)) return origin;
-  if (origin && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin) && process.env.NODE_ENV !== "production") {
+  if (
+    origin &&
+    /^http:\/\/(([\w-]+\.)*localhost|127\.0\.0\.1):\d+$/.test(origin) &&
+    process.env.NODE_ENV !== "production"
+  ) {
     return origin;
   }
   if (configured.length) {
     const hit = configured.find((c) => cors.isAllowedOrigin(c));
     return hit || configured[0];
   }
-  return process.env.NODE_ENV === "production" ? "https://shoes-red-alpha.vercel.app" : "http://localhost:5173";
+  return process.env.NODE_ENV === "production" ? "https://shoes-red-alpha.vercel.app" : "http://shoes.localhost:5173";
 }
 
 function ownsOrder(user, order) {
@@ -176,7 +188,9 @@ const PRODUCT_SELECT = `
              GROUP BY 1) s ON s.product_id = p.id`;
 
 const getProducts = wrap(async (req, res) => {
-  let products = (await pool.query(PRODUCT_SELECT)).rows.map(productRow);
+  let products = await cacheService.cachedProducts(async () =>
+    (await pool.query(PRODUCT_SELECT)).rows.map(productRow)
+  );
   const search = str(req.query.search).toLowerCase().slice(0, 100);
   const category = str(req.query.category).toLowerCase();
   const brand = str(req.query.brand).toLowerCase();
@@ -275,6 +289,7 @@ const createReview = wrap(async (req, res) => {
   const r = Number(rating);
   if (!Number.isInteger(r) || r < 1 || r > 5) return fail(res, 400, "Rating must be a whole number from 1 to 5");
   if (!validText(body, 10, 1000)) return fail(res, 400, "Review must be 10–1000 characters");
+  if (/<\s*script|javascript:/i.test(body)) return fail(res, 400, "Review contains disallowed markup");
   if (title != null && title !== "" && !validText(title, 1, 100)) return fail(res, 400, "Title must be up to 100 characters");
   const exists = await pool.query("SELECT 1 FROM shoes_products WHERE id = $1", [id]);
   if (!exists.rows.length) return fail(res, 404, "Product not found");
@@ -343,7 +358,7 @@ function parseCartItems(items) {
 // Prices a cart from DB rows. Never uses a client-supplied price.
 async function priceCart(db, rawItems, rawPromo, { lock = false, reservationKey = null, userId = null } = {}) {
   const items = parseCartItems(rawItems);
-  if (!pricing.isValidPromoCode(rawPromo ?? "")) throw new OrderInputError("Invalid promo code");
+  if (!pricing.isValidPromoCodeFormat(rawPromo ?? "")) throw new OrderInputError("Invalid promo code");
   const designIds = [...new Set(items.map((i) => i.designId).filter(Boolean))];
   if (designIds.length && !userId) throw new OrderInputError("Sign in to purchase a saved custom design");
   let designById = new Map();
@@ -394,6 +409,7 @@ async function priceCart(db, rawItems, rawPromo, { lock = false, reservationKey 
       id: p.id,
       name: design ? `${p.name} · Custom` : p.name,
       brand: p.brand,
+      category: p.category,
       image: p.image,
       size: i.size,
       color: displayColor,
@@ -417,33 +433,64 @@ async function priceCart(db, rawItems, rawPromo, { lock = false, reservationKey 
       reservationKey
     );
   }
-  const totals = pricing.calculateTotals(lines, rawPromo);
+  let totals;
+  try {
+    totals = await promotions.priceCartTotals(db, lines, rawPromo, userId);
+  } catch (err) {
+    if (err instanceof CommerceError) throw new OrderInputError(err.message, err.status || 400);
+    throw err;
+  }
   return { lines, totals, qtyById };
 }
 
-function totalsJson(t) {
+function totalsJson(t, giftCardAppliedCents = 0) {
+  const applied = Math.max(0, Number(giftCardAppliedCents) || 0);
   return {
     itemCount: t.itemCount,
     subtotalCents: t.subtotalCents,
     discountCents: t.discountCents,
     shippingCents: t.shippingCents,
-    totalCents: t.totalCents,
+    totalCents: Math.max(0, t.totalCents - applied),
+    giftCardAppliedCents: applied,
     promoCode: t.promoCode || null,
     promoPercent: t.promoPercent,
     freeShippingRemainingCents: t.freeShippingRemainingCents,
   };
 }
 
+async function giftCardPreview(rawCode, userId, totalCents, { strict = false } = {}) {
+  const code = str(rawCode);
+  if (!code) return { appliedCents: 0, giftCardError: null };
+  if (!giftcards.isCompleteGiftCode(code)) {
+    if (strict) throw new OrderInputError("Enter a valid gift card code (GC-XXXX-XXXX-XXXXXXXX)");
+    return { appliedCents: 0, giftCardError: null };
+  }
+  try {
+    const card = await giftcards.lookupByCode(code, userId);
+    const applied = Math.min(card.balanceCents, Math.max(0, totalCents));
+    return { appliedCents: applied, giftCardError: null };
+  } catch (err) {
+    if (err instanceof CommerceError) {
+      if (strict) throw new OrderInputError(err.message, err.status || 400);
+      return { appliedCents: 0, giftCardError: err.message };
+    }
+    throw err;
+  }
+}
+
 const quoteCart = wrap(async (req, res) => {
   try {
     const { lines, totals } = await priceCart(pool, req.body?.items, req.body?.promoCode ?? "", { userId: req.user?.id });
+    const gift = await giftCardPreview(req.body?.giftCardCode, req.user?.id, totals.totalCents, { strict: false });
     res.json({
       success: true,
       lines: lines.map((l) => ({ id: l.id, size: l.size, color: l.color, quantity: l.quantity, unitPriceCents: l.unitPriceCents })),
-      totals: totalsJson(totals),
+      totals: totalsJson(totals, gift.appliedCents),
+      ...(gift.giftCardError ? { giftCardWarning: gift.giftCardError } : {}),
     });
   } catch (err) {
     if (err instanceof OrderInputError) return fail(res, err.status, err.message);
+    if (err instanceof CommerceError) return fail(res, err.status, err.message);
     throw err;
   }
 });
@@ -490,7 +537,7 @@ const createOrder = wrap(async (req, res) => {
   try {
     customer = parseCustomer(body);
     parseCartItems(body.items);
-    if (!pricing.isValidPromoCode(body.promoCode ?? "")) throw new OrderInputError("Invalid promo code");
+    if (!pricing.isValidPromoCodeFormat(body.promoCode ?? "")) throw new OrderInputError("Invalid promo code");
   } catch (err) {
     if (err instanceof OrderInputError) return fail(res, err.status, err.message, err.fields ? { fields: err.fields } : undefined);
     throw err;
@@ -508,10 +555,20 @@ const createOrder = wrap(async (req, res) => {
     return fail(res, 503, "Card payments are not configured. Use the demo checkout.");
   }
 
+  const screen = await fraud.assessOrder(req, { items: body.items, customer, userId: req.user?.id });
+  if (!screen.allowed) {
+    audit.fromRequest(req, "order_blocked_fraud", { severity: "high", meta: { flags: screen.flags } });
+    return fail(res, 403, "This order could not be completed. Please contact support if you need help.");
+  }
+
   const client = await pool.connect();
   let created;
   let lines;
   let totals;
+  let giftApplied = 0;
+  let payTotalCents = 0;
+  let giftNotifyCents = 0;
+  let giftNotifyUser = null;
   try {
     await client.query("BEGIN");
     try {
@@ -525,6 +582,21 @@ const createOrder = wrap(async (req, res) => {
       if (err instanceof OrderInputError) return fail(res, err.status, err.message);
       throw err;
     }
+
+    let giftCardId = null;
+    let giftBalanceAfter = 0;
+    const giftCode = str(body.giftCardCode);
+    if (giftCode) {
+      if (!giftcards.isCompleteGiftCode(giftCode)) {
+        throw new OrderInputError("Enter a valid gift card code (GC-XXXX-XXXX-XXXXXXXX)");
+      }
+      const gift = await giftcards.applyToTotal(client, giftCode, req.user?.id, totals.totalCents);
+      giftApplied = gift.appliedCents;
+      giftCardId = gift.giftCardId;
+      giftBalanceAfter = gift.balanceAfter;
+    }
+    payTotalCents = Math.max(0, totals.totalCents - giftApplied);
+
     const id = `SH-${crypto.randomUUID()}`;
     const receiptToken = crypto.randomBytes(32).toString("hex");
     const qty = new Map();
@@ -563,8 +635,8 @@ const createOrder = wrap(async (req, res) => {
       `INSERT INTO shoes_orders
         (id, firebase_uid, user_id, customer_name, customer_email, customer_phone, shipping_address,
          delivery_method, items, subtotal, discount, promo_code, shipping, total, status,
-         payment_provider, payment_status, receipt_token_hash, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,'standard',$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,NOW())
+         payment_provider, payment_status, receipt_token_hash, gift_card_id, gift_card_applied_cents, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,'standard',$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,NOW())
        RETURNING *`,
       [
         id,
@@ -579,15 +651,52 @@ const createOrder = wrap(async (req, res) => {
         pricing.centsToDollars(totals.discountCents),
         totals.promoCode || null,
         pricing.centsToDollars(totals.shippingCents),
-        pricing.centsToDollars(totals.totalCents),
+        pricing.centsToDollars(payTotalCents),
         isStripe ? "PENDING_PAYMENT" : "DEMO_CONFIRMED",
         isStripe ? "stripe" : "demo",
         isStripe ? "unpaid" : "demo",
         hash(receiptToken),
+        giftCardId,
+        giftApplied,
       ]
     );
+    if (giftCardId && giftApplied > 0) {
+      await giftcards.commitRedemption(client, {
+        giftCardId,
+        appliedCents: giftApplied,
+        balanceAfter: giftBalanceAfter,
+        orderId: id,
+        userId: req.user?.id,
+      });
+    }
+    giftNotifyCents = giftApplied;
+    giftNotifyUser = req.user?.id;
+    await warehouse.logSaleFromOrder(client, storedItems, req.user?.id);
     if (body.reservationKey) await client.query('UPDATE shoes_reservations SET order_id=$2 WHERE id=$1',[body.reservationKey,id]);
     await tracking.ensureInitialEvent(client, id);
+    await outbox.publish(client, {
+      eventType: "order.created",
+      aggregateType: "order",
+      aggregateId: id,
+      payload: { totalCents: payTotalCents, itemCount: totals.itemCount, userId: req.user?.id || null },
+      idempotencyKey: `order.created:${id}`,
+    });
+    if (totals.promotionId) {
+      await promotions.redeemPromotion(client, {
+        promotionId: totals.promotionId,
+        orderId: id,
+        userId: req.user?.id,
+      });
+    }
+    if (!isStripe) {
+      await outbox.publish(client, {
+        eventType: "payment.completed",
+        aggregateType: "order",
+        aggregateId: id,
+        payload: { provider: "demo", totalCents: payTotalCents },
+        idempotencyKey: `payment.completed:${id}`,
+      });
+    }
     created = { row: rows[0], receiptToken };
     await client.query("COMMIT");
   } catch (err) {
@@ -606,7 +715,7 @@ const createOrder = wrap(async (req, res) => {
       const session = await stripe.createCheckoutSession({
         order: created.row,
         lines,
-        totals,
+        totals: { ...totals, giftCardAppliedCents: giftApplied, totalCents: payTotalCents },
         successUrl: `${origin}/success?order=${encodeURIComponent(order.id)}&session_id={CHECKOUT_SESSION_ID}`,
         cancelUrl: `${origin}/checkout?cancelled=${encodeURIComponent(order.id)}`,
       });
@@ -633,6 +742,22 @@ const createOrder = wrap(async (req, res) => {
     log.warn("email.order_confirmation_failed", { orderId: order.id, error: err });
   }
 
+  if (giftNotifyUser && giftNotifyCents > 0) {
+    const { notifyGiftCard } = require("./notifications/fromEvents");
+    notifyGiftCard(giftNotifyUser, {
+      title: "Gift card applied",
+      body: `$${(giftNotifyCents / 100).toFixed(2)} was applied to your order.`,
+      meta: { orderId: order.id },
+      idempotencyKey: `notify:gift:redeem:${order.id}`,
+    }).catch(() => {});
+  }
+
+  setImmediate(() => {
+    require("./events/processor")
+      .processBatch(12)
+      .catch(() => {});
+  });
+
   return res.status(201).json({
     success: true,
     message: "Demo order created successfully",
@@ -651,7 +776,13 @@ async function releaseOrder(orderId, newStatus, paymentStatus, db) {
     if (own) await client.query("BEGIN");
     const { rows } = await client.query("SELECT * FROM shoes_orders WHERE id = $1 FOR UPDATE", [orderId]);
     const order = rows[0];
-    if (!order || !CANCELLABLE_STATUSES.has(order.status) || order.payment_status === "paid") {
+    const fulfillment = order.fulfillment_status || "order_confirmed";
+    if (
+      !order ||
+      !CANCELLABLE_STATUSES.has(order.status) ||
+      order.payment_status === "paid" ||
+      NON_CANCELLABLE_FULFILLMENT.has(fulfillment)
+    ) {
       if (own) await client.query("ROLLBACK");
       return false;
     }
@@ -704,6 +835,9 @@ const cancelOrder = wrap(async (req, res) => {
   if (!order) return;
   if (!CANCELLABLE_STATUSES.has(order.status)) return fail(res, 409, "This order can no longer be cancelled");
   if (order.payment_status === "paid") return fail(res, 409, "Paid orders cannot be cancelled here");
+  if (NON_CANCELLABLE_FULFILLMENT.has(order.fulfillment_status || "order_confirmed")) {
+    return fail(res, 409, "This order has already shipped and cannot be cancelled");
+  }
   if (order.payment_provider === "stripe" && order.stripe_session_id) {
     try {
       const s = await stripe.expireSession(order.stripe_session_id);
@@ -714,6 +848,10 @@ const cancelOrder = wrap(async (req, res) => {
   }
   const changed = await releaseOrder(order.id, order.payment_provider === "demo" ? "DEMO_CANCELLED" : "CANCELLED", "expired");
   if (!changed) return fail(res, 409, "Order already cancelled");
+  if (order.user_id) {
+    const { notifyFulfillment } = require("./notifications/fromEvents");
+    notifyFulfillment(order.user_id, order.id, "cancelled").catch(() => {});
+  }
   log.info("order.cancelled", { orderId: order.id });
   const { rows } = await pool.query("SELECT * FROM shoes_orders WHERE id = $1", [order.id]);
   const row = orderRow(rows[0]);
@@ -1006,6 +1144,13 @@ const stripeWebhook = wrap(async (req, res) => {
              WHERE id = $1`,
             [orderId, typeof session.payment_intent === "string" ? session.payment_intent : null, session.id || null]
           );
+          await outbox.publish(client, {
+            eventType: "payment.completed",
+            aggregateType: "order",
+            aggregateId: orderId,
+            payload: { provider: "stripe", amount: session.amount_total },
+            idempotencyKey: `payment.completed:${orderId}`,
+          });
           outcome = "paid";
         } else {
           outcome = `no_transition_from_${order.status}`;

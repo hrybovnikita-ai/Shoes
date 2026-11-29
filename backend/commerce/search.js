@@ -1,6 +1,8 @@
 "use strict";
+const crypto = require("node:crypto");
 const { pool, productRow } = require("../db");
 const { number, text, CommerceError } = require("./common");
+const cacheService = require("../cache/service");
 
 const index = () => encodeURIComponent(process.env.MEILI_INDEX || "shoes_products");
 
@@ -37,7 +39,7 @@ let schemaCaps = null;
 async function capabilities() {
   if (schemaCaps) return schemaCaps;
   try {
-    const [variants, trgm, desc] = await Promise.all([
+    const [variants, trgm, desc, ftsCol] = await Promise.all([
       pool.query("SELECT to_regclass('public.shoes_variants') AS t"),
       pool.query("SELECT EXISTS(SELECT 1 FROM pg_extension WHERE extname='pg_trgm') AS ok"),
       pool.query(
@@ -46,14 +48,21 @@ async function capabilities() {
            WHERE table_schema='public' AND table_name='shoes_products' AND column_name='description'
          ) AS ok`
       ),
+      pool.query(
+        `SELECT EXISTS(
+           SELECT 1 FROM information_schema.columns
+           WHERE table_schema='public' AND table_name='shoes_products' AND column_name='search_document'
+         ) AS ok`
+      ),
     ]);
     schemaCaps = {
       variants: Boolean(variants.rows[0]?.t),
       trgm: Boolean(trgm.rows[0]?.ok),
       description: Boolean(desc.rows[0]?.ok),
+      ftsColumn: Boolean(ftsCol.rows[0]?.ok),
     };
   } catch {
-    schemaCaps = { variants: false, trgm: false, description: false };
+    schemaCaps = { variants: false, trgm: false, description: false, ftsColumn: false };
   }
   return schemaCaps;
 }
@@ -129,7 +138,7 @@ function params(q) {
   return result;
 }
 
-async function search(input) {
+async function searchUncached(input) {
   const p = params(input);
   try {
     const filters = [];
@@ -173,11 +182,19 @@ async function search(input) {
   }
 }
 
+async function search(input) {
+  const p = params(input);
+  const key = crypto.createHash("sha1").update(JSON.stringify(p)).digest("hex");
+  return cacheService.cachedSearch(key, () => searchUncached(input));
+}
+
 function textSearchClause(termRef, caps) {
   const fields = "coalesce(p.name,'')||' '||coalesce(p.brand,'')||' '||coalesce(p.category,'')";
   const withDesc = caps.description ? `${fields}||' '||coalesce(p.description,'')` : fields;
   const like = `lower(${withDesc}) LIKE '%'||${termRef}||'%'`;
-  const fts = `(to_tsvector('simple',${withDesc}) @@ plainto_tsquery('simple',${termRef}))`;
+  const fts = caps.ftsColumn
+    ? `(p.search_document @@ plainto_tsquery('simple', ${termRef}))`
+    : `(to_tsvector('simple',${withDesc}) @@ plainto_tsquery('simple',${termRef}))`;
   if (caps.trgm) {
     const typoBrand = `(position(' ' in coalesce(p.brand,''))=0 AND abs(length(coalesce(p.brand,''))-length(${termRef}))<=1 AND word_similarity(${termRef},lower(coalesce(p.brand,'')))>0.2)`;
     return `(${fts} OR ${like} OR word_similarity(${termRef},lower(coalesce(p.name,'')||' '||coalesce(p.brand,'')))>0.35 OR similarity(lower(coalesce(p.name,'')),${termRef})>0.25 OR ${typoBrand})`;

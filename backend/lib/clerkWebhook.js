@@ -4,6 +4,7 @@ const { verifyWebhook } = require("@clerk/backend/webhooks");
 const { pool } = require("../db");
 const log = require("./logger");
 const { upsertClerkProfile, softDeleteClerkProfile } = require("./clerkSync");
+const outbox = require("../events/outbox");
 
 const HANDLED = new Set(["user.created", "user.updated", "user.deleted"]);
 
@@ -61,8 +62,17 @@ async function clerkWebhook(req, res) {
         const row = await softDeleteClerkProfile(client, evt.data.id);
         outcome = row ? "soft_deleted" : "no_user";
       } else {
-        await upsertClerkProfile(client, evt.data);
+        const profile = await upsertClerkProfile(client, evt.data);
         outcome = "synced";
+        if (evt.type === "user.created" && profile?.id != null) {
+          await outbox.publish(client, {
+            eventType: "customer.registered",
+            aggregateType: "user",
+            aggregateId: String(profile.id),
+            payload: { clerkId: evt.data.id, email: evt.data.email_addresses?.[0]?.email_address },
+            idempotencyKey: `customer.registered:${evt.data.id}`,
+          });
+        }
       }
     }
 

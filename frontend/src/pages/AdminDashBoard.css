@@ -182,3 +182,51 @@
     flex-direction: column;
   }
 }
+
+.platform-panel .platform-metrics {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  margin: 16px 0;
+}
+
+.platform-metric {
+  background: color-mix(in srgb, var(--lime, #c8ff00) 8%, rgba(8, 8, 8, 0.85));
+  border: 1px solid color-mix(in srgb, var(--lime, #c8ff00) 35%, transparent);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+}
+
+.platform-metric-label {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.platform-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.platform-list {
+  font-size: 0.9rem;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.platform-list li {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 6px 0;
+}
+
+.platform-cache-note {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.85rem;
+}

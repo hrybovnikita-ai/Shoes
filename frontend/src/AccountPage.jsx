@@ -1,5 +1,7 @@
 import AccountCommerce from "./commerce/AccountCommerce";
 import DesignsPanel from "./account/DesignsPanel";
+import ReturnsPanel from "./account/ReturnsPanel";
+import GiftCardsPanel from "./account/GiftCardsPanel";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, updateProfile } from "firebase/auth";
@@ -13,6 +15,8 @@ import { useToast } from "./components/Toast";
 import useDocumentMeta from "./hooks/useDocumentMeta";
 import { formatDate, money } from "./lib/format";
 import "./AccountPage.css";
+import NotificationPreferencesPanel from "./components/NotificationPreferencesPanel";
+import "./account/account-glass.css";
 
 const STATUS_TONE = { DEMO_CONFIRMED: "ok", PAID: "ok", PENDING_PAYMENT: "warn", DEMO_CANCELLED: "off", CANCELLED: "off", EXPIRED: "off" };
 
@@ -251,6 +255,7 @@ export default function AccountPage({ products = [], favorites = [], onToggleFav
   const [orders, setOrders] = useState({ loading: true, list: [], error: "" });
   const [name, setName] = useState(user?.displayName || "");
   const [busy, setBusy] = useState("");
+  const [devices, setDevices] = useState([]);
 
   const fetchAccount = useCallback(async () => {
     const token = await getToken();
@@ -268,6 +273,22 @@ export default function AccountPage({ products = [], favorites = [], onToggleFav
         setOrders({ loading: false, list: [], error: err.status === 401 ? "Your session has expired. Please sign in again." : err.message })
       );
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const token = await getToken();
+        const data = await shoesAPI.getDevices(token);
+        if (!cancelled) setDevices(data.devices || []);
+      } catch {
+        if (!cancelled) setDevices([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, orders.list.length]);
 
   const refresh = () => {
     setOrders((o) => ({ ...o, loading: true, error: "" }));
@@ -355,10 +376,12 @@ export default function AccountPage({ products = [], favorites = [], onToggleFav
   const favoriteProducts = favorites.map((id) => products.find((p) => p.id === id)).filter(Boolean);
   const activeOrders = orders.list.filter((o) => ["DEMO_CONFIRMED", "PAID", "PENDING_PAYMENT"].includes(o.status)).length;
   const isFirebase = user.provider === "firebase";
+  const activeSection = location.hash.slice(1) || "overview";
 
   return (
     <main className="account-page" id="main-content">
       <div className="account-container">
+        <div className="account-glass-top" aria-label="Account overview and orders">
         <div className="account-heading">
           <span className="account-eyebrow">YOUR PERSONAL SPACE</span>
           <h1>
@@ -373,9 +396,17 @@ export default function AccountPage({ products = [], favorites = [], onToggleFav
             ["favorites", `Favorites (${favorites.length})`],
             ["profile", "Personal info"],
             ["security", "Security"],
+            ["returns", "Returns"],
+            ["gift-cards", "Gift cards"],
             ["preferences", "Preferences"],
           ].map(([id, label]) => (
-            <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); navigate(`/account#${id}`, { replace: true }); }}>
+            <a
+              key={id}
+              href={`#${id}`}
+              className={activeSection === id ? "is-active" : undefined}
+              aria-current={activeSection === id ? "page" : undefined}
+              onClick={(e) => { e.preventDefault(); navigate(`/account#${id}`, { replace: true }); }}
+            >
               {label}
             </a>
           ))}
@@ -449,8 +480,12 @@ export default function AccountPage({ products = [], favorites = [], onToggleFav
           )}
           <ClaimOrder getToken={getToken} onClaimed={refresh} enabled={Boolean(config?.features?.orderClaims)} />
         </section>
+        </div>
 
+        <div className="account-glass-stack" aria-label="Account details">
         <DesignsPanel onOpenCustomizer={(productId) => navigate(`/customizer/${productId}`)} />
+        <ReturnsPanel orders={orders.list} />
+        <GiftCardsPanel />
         <AccountCommerce />
         <section className="account-panel wide" id="favorites">
           <div className="panel-head">
@@ -546,10 +581,47 @@ export default function AccountPage({ products = [], favorites = [], onToggleFav
               </button>
             )}
             <LinkAccounts me={me} onLinked={refresh} />
+            <div className="account-detail wide">
+              <span>Signed-in devices</span>
+              <ul className="device-list">
+                {devices.length === 0 ? (
+                  <li>No device history yet.</li>
+                ) : (
+                  devices.map((d) => (
+                    <li key={d.id}>
+                      <strong>{d.label}</strong>
+                      <small>
+                        {d.revoked ? "Revoked" : "Active"} · {new Date(d.lastSeenAt).toLocaleString()}
+                      </small>
+                      {!d.revoked ? (
+                        <button
+                          type="button"
+                          className="account-secondary"
+                          onClick={async () => {
+                            try {
+                              const token = await getToken();
+                              await shoesAPI.revokeDevice(d.id, token);
+                              const data = await shoesAPI.getDevices(token);
+                              setDevices(data.devices || []);
+                              notify("Device session marked revoked.");
+                            } catch (err) {
+                              notify(err.message, { type: "error" });
+                            }
+                          }}
+                        >
+                          Revoke
+                        </button>
+                      ) : null}
+                    </li>
+                  ))
+                )}
+              </ul>
+            </div>
           </section>
 
           <section className="account-panel" id="preferences">
             <h2>Preferences</h2>
+            <NotificationPreferencesPanel getToken={getToken} />
             <div className="account-detail">
               <span>Theme</span>
               <button type="button" className="account-secondary" onClick={onToggleTheme}>
@@ -566,6 +638,7 @@ export default function AccountPage({ products = [], favorites = [], onToggleFav
               Log Out
             </button>
           </section>
+        </div>
         </div>
       </div>
     </main>

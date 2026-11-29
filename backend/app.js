@@ -164,6 +164,12 @@ app.use(
 
 app.get("/", home);
 
+app.post(
+  "/api/cron/platform",
+  rateLimit({ name: "platform-cron", windowMs: 60_000, max: 30 }),
+  require("./jobs/cron").platformCron,
+);
+
 // ========================================
 // ADMIN API
 // ========================================
@@ -172,6 +178,7 @@ app.get("/", home);
 // inside the admin router or its middleware.
 
 app.use("/api/admin", adminRoutes);
+app.use("/api/admin", require("./platform/advanced-routes"));
 
 // ========================================
 // STORE API
@@ -184,6 +191,11 @@ app.use("/api/admin", adminRoutes);
 app.use("/api", require("./commerce/routes"));
 app.use("/api", require("./customizer/routes"));
 app.use("/api", require("./tracking/routes"));
+app.use("/api", require("./support/routes"));
+app.use("/api", require("./returns/routes"));
+app.use("/api", require("./platform/routes"));
+app.use("/api", require("./notifications/routes"));
+app.use("/api", require("./rotation/routes"));
 app.use("/api", routes);
 
 // ========================================

@@ -13,7 +13,7 @@ async function deliver(notificationId) {
  try {
   locked=(await db.query('SELECT pg_try_advisory_lock($1::bigint)',[700000000+Number(notificationId)])).rows[0].pg_try_advisory_lock;
   if(!locked) throw new Error('Notification being processed');
-  const n=(await db.query(`SELECT n.*,a.active,u.email,u.email_verified,p.name,h.price
+  const n=(await db.query(`SELECT n.*,a.active,a.user_id,a.product_id,u.email,u.email_verified,p.name,h.price
    FROM shoes_price_notifications n JOIN shoes_price_alerts a ON a.id=n.alert_id
    JOIN shoes_users u ON u.id=a.user_id JOIN shoes_price_history h ON h.id=n.history_id
    JOIN shoes_products p ON p.id=h.product_id WHERE n.id=$1`,[notificationId])).rows[0];
@@ -30,6 +30,10 @@ async function deliver(notificationId) {
   const result=await email.sendPriceAlert(payload,`shoes-price-${notificationId}`);
   if(!result.sent) throw new Error('Email delivery failed');
   await db.query("UPDATE shoes_price_notifications SET email_status='sent',sent_at=NOW() WHERE id=$1",[notificationId]);
+  try {
+   const { notifyPriceDrop } = require('../notifications/fromEvents');
+   await notifyPriceDrop(n.user_id, { productName: n.name, price: n.price, productId: n.product_id, alertId: n.alert_id || n.id });
+  } catch { /* optional */ }
  } finally { if(locked) await db.query('SELECT pg_advisory_unlock($1::bigint)',[700000000+Number(notificationId)]);db.release(); }
 }
 module.exports={discover,deliver};

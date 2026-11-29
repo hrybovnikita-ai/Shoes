@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { shoesAPI } from "./api";
@@ -13,7 +14,10 @@ import { filterSlidesByColor, resolveProductGallery } from "./lib/productGallery
 import SizeFinder from "./commerce/SizeFinder";
 import PricePanel from "./commerce/PricePanel";
 import useInventory from "./commerce/useInventory";
+import { SimilarRow } from "./components/RecommendationRow";
 import "./ProductPage.css";
+import "./styles/product-responsive.css";
+import "./components/recommendation-glass.css";
 
 function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorites = [], onFavorite, onOpen, onQuickView, recent = [] }) {
   const navigate = useNavigate();
@@ -36,6 +40,13 @@ function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorit
   useEffect(() => {
     if (product) onViewed?.(product.id);
   }, [product, onViewed]);
+
+  useEffect(() => {
+    if (!product?.fromApi) return undefined;
+    const controller = new AbortController();
+    shoesAPI.recordProductView(product.id, undefined, { signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, [product?.id, product?.fromApi]);
 
   useEffect(() => {
     if (!product?.fromApi) return undefined;
@@ -131,9 +142,9 @@ function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorit
   if (!product) {
     if (loading) {
       return (
-        <main className="shoe-product-page" id="main-content">
-          <div className="shoe-product-layout shoe-product-skeleton">
-            <div className="skeleton skeleton-photo tall" />
+        <main className="shoe-product-page shoe-product-page--vertical" id="main-content">
+          <div className="shoe-product-single shoe-product-skeleton">
+            <div className="skeleton skeleton-photo tall shoe-skeleton-gallery" />
             <LinesSkeleton lines={6} />
           </div>
         </main>
@@ -200,8 +211,21 @@ function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorit
     inventory.data?.managed &&
     !inventory.data.variants.some((v) => v.size === size && v.color === (activeColor || colors[0]) && v.available > 0);
 
+  const motionEase = [0.22, 1, 0.36, 1];
+  const fadeIn = {
+    initial: { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.45, ease: motionEase },
+  };
+  const fadeInView = {
+    initial: { opacity: 0, y: 16 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, margin: "-48px" },
+    transition: { duration: 0.45, ease: motionEase },
+  };
+
   return (
-    <main className="shoe-product-page" id="main-content">
+    <main className="shoe-product-page shoe-product-page--vertical" id="main-content">
       <nav className="shoe-breadcrumb" aria-label="Breadcrumb">
         <button type="button" onClick={() => navigate("/")}>
           Home
@@ -213,57 +237,65 @@ function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorit
         <span aria-current="page"> / {product.name}</span>
       </nav>
 
-      <div className="shoe-product-layout">
-        <ProductGallery
-          slides={slides}
-          productName={product.name}
-          badge={product.badge}
-          discount={discount}
-          limitation={limitation}
-        />
+      <div className="shoe-product-single">
+        <motion.div className="shoe-product-gallery-shell" {...fadeIn}>
+          <ProductGallery
+            slides={slides}
+            productName={product.name}
+            badge={product.badge}
+            discount={discount}
+            limitation={limitation}
+          />
+        </motion.div>
 
-        <section className="shoe-product-info" aria-label="Product details">
-          <header className="shoe-info-head">
-            <span className="shoe-label">
-              {product.brand} · {product.category}
-            </span>
-            <h1>{product.name}</h1>
-            <div className="shoe-meta-row">
-              {product.rating != null && (
-                <span className="shoe-store-rating" title="Store rating">
-                  ★ {product.rating}
-                </span>
-              )}
-              <a className="shoe-review-link" href="#reviews-title">
-                {product.reviewCount
-                  ? `${product.reviewCount} review${product.reviewCount === 1 ? "" : "s"}`
-                  : "Write the first review"}
-              </a>
-            </div>
-            {product.shortIntro && (
-              <p className={`shoe-intro${descExpanded ? " is-expanded" : ""}`}>{product.shortIntro}</p>
+        <motion.header className="shoe-product-hero-copy shoe-glass-panel" aria-label="Product summary" {...fadeIn}>
+          <span className="shoe-label">
+            {product.brand} · {product.category}
+          </span>
+          <h1>{product.name}</h1>
+          <div className="shoe-meta-row">
+            {product.rating != null && (
+              <span className="shoe-store-rating" title="Store rating">
+                ★ {product.rating}
+              </span>
             )}
-            {product.shortIntro && product.description && product.shortIntro !== product.description && (
-              <button
-                type="button"
-                className="shoe-read-more"
-                aria-expanded={descExpanded}
-                onClick={() => {
-                  if (descExpanded) {
-                    descRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                  } else {
-                    setDescExpanded(true);
-                  }
-                }}
-              >
-                {descExpanded ? "Jump to full description" : "Read more"}
-                <span aria-hidden="true">{descExpanded ? " ↓" : " ∨"}</span>
-              </button>
-            )}
-            <ProductFeatureGrid highlights={product.featureHighlights} />
-            <PriceRow price={price} oldPrice={oldPrice} discount={discount} info={info} />
-          </header>
+            <a className="shoe-review-link" href="#reviews-title">
+              {product.reviewCount
+                ? `${product.reviewCount} review${product.reviewCount === 1 ? "" : "s"}`
+                : "Write the first review"}
+            </a>
+          </div>
+          {product.shortIntro && (
+            <p className={`shoe-intro${descExpanded ? " is-expanded" : ""}`}>{product.shortIntro}</p>
+          )}
+          {product.shortIntro && product.description && product.shortIntro !== product.description && (
+            <button
+              type="button"
+              className="shoe-read-more"
+              aria-expanded={descExpanded}
+              onClick={() => {
+                if (descExpanded) {
+                  descRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                } else {
+                  setDescExpanded(true);
+                }
+              }}
+            >
+              {descExpanded ? "Jump to full description" : "Read more"}
+              <span aria-hidden="true">{descExpanded ? " ↓" : " ∨"}</span>
+            </button>
+          )}
+        </motion.header>
 
+        <motion.div className="shoe-glass-panel shoe-features-wrap" {...fadeIn}>
+          <ProductFeatureGrid highlights={product.featureHighlights} />
+        </motion.div>
+
+        <motion.div className="shoe-glass-panel shoe-pricing-wrap" aria-label="Pricing" {...fadeIn}>
+          <PriceRow price={price} oldPrice={oldPrice} discount={discount} info={info} />
+        </motion.div>
+
+        <motion.div className="shoe-glass-panel shoe-purchase-wrap" {...fadeIn}>
           <PurchaseCard
             sizes={sizes}
             colors={colors}
@@ -289,10 +321,10 @@ function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorit
             onFavorite={onFavorite}
             navigate={navigate}
           />
-        </section>
+        </motion.div>
       </div>
 
-      <div className="shoe-product-stack">
+      <motion.div className="shoe-product-stack" {...fadeInView}>
         <div className="shoe-specs-grid" role="list">
           <Spec icon="◎" term="Brand" value={product.brand} />
           <Spec icon="▤" term="Category" value={product.category} />
@@ -334,9 +366,10 @@ function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorit
 
         <PricePanel product={product} />
         <ProductReviews productId={product.id} />
+        {product?.fromApi ? <SimilarRow productId={product.id} cardProps={cardProps} /> : null}
         <ProductCarousel eyebrow="YOU MAY ALSO LIKE" title="Related products" id="related" products={relatedProducts} cardProps={cardProps} />
         <ProductCarousel eyebrow="YOUR HISTORY" title="Recently viewed" id="recent" products={recentProducts} cardProps={cardProps} />
-      </div>
+      </motion.div>
 
       {sizeGuide && (
         <SizeFinder
@@ -424,7 +457,7 @@ function PurchaseCard(props) {
   } = props;
 
   return (
-    <section className="shoe-purchase-card" aria-label="Purchase options">
+    <section className="shoe-purchase-card shoe-purchase-card--flat" aria-label="Purchase options">
       <div className="shoe-size-header">
         <h2 className="h3">Size (EU)</h2>
         <button className="commerce-size-button" type="button" onClick={() => setSizeGuide(true)}>

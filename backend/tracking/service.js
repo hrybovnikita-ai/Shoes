@@ -2,8 +2,12 @@
 
 const { pool } = require("../db");
 const fulfillment = require("../lib/fulfillment");
+const outbox = require("../events/outbox");
+const { notifyFulfillment } = require("../notifications/fromEvents");
 const { publishTracking } = require("./publish");
 const shipping = require("./shipping");
+const email = require("../email");
+const log = require("../lib/logger");
 
 async function listEvents(orderId) {
   const { rows } = await pool.query(
@@ -105,10 +109,28 @@ async function transitionOrder({ orderId, nextStatus, message, actorUserId, trac
       [orderId, to, message || fulfillment.LABELS[to], actorUserId || null]
     );
 
+    if (to === "shipped") {
+      await outbox.publish(client, {
+        eventType: "order.shipped",
+        aggregateType: "order",
+        aggregateId: orderId,
+        payload: { carrier: carrier || order.carrier, trackingNumber: trackingNumber || order.tracking_number },
+        idempotencyKey: `order.shipped:${orderId}:${to}`,
+      });
+    }
+
     await client.query("COMMIT");
     const updated = (await pool.query("SELECT * FROM shoes_orders WHERE id = $1", [orderId])).rows[0];
     const payload = await getTracking(updated);
     await publishTracking(orderId, payload);
+    if (updated?.user_id) {
+      notifyFulfillment(updated.user_id, orderId, to, {
+        trackingNumber: trackingNumber || updated.tracking_number,
+      }).catch(() => {});
+    }
+    email.sendOrderTrackingUpdate(updated, payload).catch((err) => {
+      log.warn("tracking.email_failed", { orderId, error: err?.message });
+    });
     return payload;
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});

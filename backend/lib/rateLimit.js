@@ -17,6 +17,14 @@ function rateLimit({ windowMs = 60_000, max = 60, name = "default" } = {}) {
     if (process.env.RATE_LIMIT_DISABLED === "true" && process.env.NODE_ENV === "test") {
       return next();
     }
+  // Local-only k6 runs: one client IP would otherwise trip every fixed-window limiter.
+    if (
+      process.env.SHOES_LOAD_TEST === "true" &&
+      process.env.NODE_ENV !== "production" &&
+      !String(process.env.VERCEL || "").trim()
+    ) {
+      return next();
+    }
     const now = Date.now();
     if (now - lastSweep > windowMs) {
       for (const [key, entry] of hits) if (entry.reset <= now) hits.delete(key);

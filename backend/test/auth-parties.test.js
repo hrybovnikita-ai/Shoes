@@ -25,10 +25,11 @@ test("Clerk authorized parties include HTTPS builtins", () => {
   assert.ok(p.includes("https://shoes.is-a.dev"));
 });
 
-test("production strips localhost from Clerk parties", () => {
+test("production strips localhost and *.localhost from Clerk parties", () => {
   const p = loadAuth({
     NODE_ENV: "production",
-    CLERK_AUTHORIZED_PARTIES: "http://localhost:5173,http://127.0.0.1:5173,https://shoes-red-alpha.vercel.app",
+    CLERK_AUTHORIZED_PARTIES:
+      "http://shoes.localhost:5173,http://localhost:5173,http://127.0.0.1:5173,https://shoes-red-alpha.vercel.app",
   });
   assert.ok(!p.some((o) => /localhost|127\.0\.0\.1/.test(o)));
   assert.ok(p.includes("https://shoes-red-alpha.vercel.app"));

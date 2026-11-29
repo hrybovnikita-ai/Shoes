@@ -98,7 +98,8 @@ test("webhook: bad signature rejected, valid event marks paid, duplicates are id
   const r = await stripeOrder();
   const oid = r.body.order.id;
   const sid = (await pool.query("SELECT stripe_session_id FROM shoes_orders WHERE id=$1", [oid])).rows[0].stripe_session_id;
-  const ev = completed("evt_test_paid_1", oid, sid, 15300);
+  let row = (await pool.query("SELECT total FROM shoes_orders WHERE id=$1", [oid])).rows[0];
+  const ev = completed("evt_test_paid_1", oid, sid, Math.round(Number(row.total) * 100));
 
   assert.equal((await sendEvent(ev, "whsec_wrong")).status, 400);
   const noSig = await api(base, "POST", "/payments/stripe/webhook", { body: JSON.stringify(ev), headers: { "Content-Type": "application/json" } });
@@ -107,7 +108,7 @@ test("webhook: bad signature rejected, valid event marks paid, duplicates are id
   const ok = await sendEvent(ev);
   assert.equal(ok.status, 200);
   assert.equal(ok.body.outcome, "paid");
-  const row = (await pool.query("SELECT * FROM shoes_orders WHERE id=$1", [oid])).rows[0];
+  row = (await pool.query("SELECT * FROM shoes_orders WHERE id=$1", [oid])).rows[0];
   assert.equal(row.status, "PAID");
   assert.equal(row.payment_status, "paid");
 

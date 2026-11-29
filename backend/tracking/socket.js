@@ -7,6 +7,9 @@ const controllers = require("../controllers");
 const { allowedOrigins } = require("../cors");
 const log = require("../lib/logger");
 const { CHANNEL, setIo, publishTracking } = require("./publish");
+const { CHANNEL: NOTIFY_CHANNEL, setIo: setNotifyIo } = require("../notifications/publish");
+const { CHANNEL: SUPPORT_CHANNEL, setIo: setSupportIo, publishSupport } = require("../support/publish");
+const supportService = require("../support/service");
 const { redis } = require("../commerce/redis");
 
 function attachTrackingSocket(httpServer) {
@@ -28,11 +31,16 @@ function attachTrackingSocket(httpServer) {
   });
 
   setIo(io);
+  setSupportIo(io);
+  setNotifyIo(io);
 
   io.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth?.token;
-      if (!token) return next(new Error("Authentication required"));
+      if (!token) {
+        socket.data.user = null;
+        return next();
+      }
       const identity = await auth.verifyToken(token);
       socket.data.user = await auth.resolveUser(pool, identity);
       socket.data.identity = identity;
@@ -58,7 +66,51 @@ function attachTrackingSocket(httpServer) {
     });
 
     socket.on("order:unsubscribe", ({ orderId }) => {
-      socket.leave(`order:${order.id}`);
+      socket.leave(`order:${orderId}`);
+    });
+
+    socket.on("support:join", async ({ threadId, guestToken }, ack) => {
+      try {
+        if (!threadId) throw new Error("Thread required");
+        const thread = await supportService.getThread(threadId);
+        supportService.assertThreadAccess(thread, {
+          user: socket.data.user,
+          guestToken,
+          admin: socket.data.user?.role === "admin",
+        });
+        await socket.join(`support:${threadId}`);
+        if (typeof ack === "function") ack({ ok: true });
+      } catch (error) {
+        if (typeof ack === "function") ack({ ok: false, message: error.message });
+      }
+    });
+
+    socket.on("support:leave", ({ threadId }) => {
+      if (threadId) socket.leave(`support:${threadId}`);
+    });
+
+    socket.on("admin:support:subscribe", async (_payload, ack) => {
+      try {
+        if (socket.data.user?.role !== "admin") throw new Error("Forbidden");
+        await socket.join("support:admins");
+        if (typeof ack === "function") ack({ ok: true });
+      } catch (error) {
+        if (typeof ack === "function") ack({ ok: false, message: error.message });
+      }
+    });
+
+    socket.on("notifications:subscribe", async (_payload, ack) => {
+      try {
+        if (!socket.data.user?.id) throw new Error("Authentication required");
+        await socket.join(`notifications:${socket.data.user.id}`);
+        if (typeof ack === "function") ack({ ok: true });
+      } catch (error) {
+        if (typeof ack === "function") ack({ ok: false, message: error.message });
+      }
+    });
+
+    socket.on("notifications:unsubscribe", () => {
+      if (socket.data.user?.id) socket.leave(`notifications:${socket.data.user.id}`);
     });
   });
 
@@ -73,6 +125,45 @@ function attachTrackingSocket(httpServer) {
           try {
             const data = JSON.parse(message);
             if (data.orderId) io.to(`order:${data.orderId}`).emit("order:update", data);
+          } catch {
+            /* ignore */
+          }
+        });
+      })
+      .catch(() => {});
+  }
+
+  if (client) {
+    const subNotify = client.duplicate();
+    subNotify
+      .connect()
+      .then(() => subNotify.subscribe(NOTIFY_CHANNEL))
+      .then(() => {
+        subNotify.on("message", (channel, message) => {
+          if (channel !== NOTIFY_CHANNEL) return;
+          try {
+            const data = JSON.parse(message);
+            if (data.userId) io.to(`notifications:${data.userId}`).emit("notification:update", data);
+          } catch {
+            /* ignore */
+          }
+        });
+      })
+      .catch(() => {});
+  }
+
+  if (client) {
+    const subSupport = client.duplicate();
+    subSupport
+      .connect()
+      .then(() => subSupport.subscribe(SUPPORT_CHANNEL))
+      .then(() => {
+        subSupport.on("message", (channel, message) => {
+          if (channel !== SUPPORT_CHANNEL) return;
+          try {
+            const data = JSON.parse(message);
+            if (data.threadId) io.to(`support:${data.threadId}`).emit("support:update", data);
+            io.to("support:admins").emit("support:update", data);
           } catch {
             /* ignore */
           }

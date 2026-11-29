@@ -11,11 +11,20 @@
     "dev": "node --watch server.js",
     "check": "node scripts/check-syntax.js",
     "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "test:api-matrix": "node --test --test-concurrency=1 test/api-matrix.test.js",
+    "test:db-integrity": "node --test --test-concurrency=1 test/db-integrity.test.js",
+    "test:security": "node --test --test-concurrency=1 test/security-probes.test.js",
+    "test:coverage": "c8 --reporter=text --reporter=html --report-dir=qa/coverage node --test --test-concurrency=1 \"test/*.test.js\"",
+    "qa:load": "k6 run qa/k6/smoke.js -e SHOES_API_BASE=http://127.0.0.1:5000/api",
+    "qa:load:full": "k6 run qa/k6/smoke.js -e SHOES_API_BASE=http://127.0.0.1:5000/api -e K6_STAGE_1=100 -e K6_STAGE_2=500 -e K6_STAGE_3=1000",
+    "qa:security": "node qa/security/scan.mjs",
+    "qa:all": "node qa/run-qa.mjs",
     "migrate": "node scripts/migrate.js up",
     "migrate:status": "node scripts/migrate.js status",
     "migrate:dry-run": "node scripts/migrate.js dry-run",
     "seed": "node scripts/migrate.js seed",
     "import:user-photos": "node scripts/import-user-photos.js",
+    "import:nike-arrivals": "node scripts/import-nike-six-arrivals.js",
     "resolve:photos": "node scripts/resolve-product-photos.js",
     "sync:images": "node scripts/generate-placeholder.js && node scripts/sync-product-images.js",
     "sync:catalog-local": "node scripts/sync-catalog-local.js",
@@ -27,6 +36,10 @@
     "refresh:image-manifest": "node scripts/refresh-image-manifest.js",
     "db:catalog-status": "node scripts/db-catalog-status.js",
     "worker": "node commerce/worker.js"
+  },
+  "devDependencies": {
+    "c8": "^10.1.3",
+    "supertest": "^7.1.0"
   },
   "dependencies": {
     "@clerk/backend": "^3.31.3",

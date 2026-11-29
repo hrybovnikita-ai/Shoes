@@ -26,6 +26,7 @@ test("origin normalization and allowlist", () => {
   assert.ok(cors.isAllowedOrigin(PROD, {}));
   assert.ok(cors.isAllowedOrigin(CUSTOM, {}));
   assert.ok(cors.isAllowedOrigin("http://localhost:5173", {}));
+  assert.ok(cors.isAllowedOrigin("http://shoes.localhost:5173", {}));
   assert.ok(!cors.isAllowedOrigin("https://evil.example", {}));
   assert.ok(cors.isAllowedOrigin("https://shop.example", { FRONTEND_URL: "https://shop.example/" }));
   assert.ok(cors.isAllowedOrigin("https://b.example", { CORS_ORIGINS: "https://a.example, https://b.example/" }));

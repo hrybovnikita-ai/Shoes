@@ -1,0 +1,49 @@
+.platform-admin-panel {
+  padding: 1rem 1.25rem 1.5rem;
+  border-radius: 20px;
+  background: rgba(12, 12, 12, 0.65);
+  border: 1px solid rgba(183, 255, 53, 0.14);
+  backdrop-filter: blur(16px);
+}
+
+.platform-admin-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin: 1rem 0 1.5rem;
+}
+
+.platform-glass-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(30, 30, 30, 0.55), rgba(0, 0, 0, 0.45));
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.platform-table-wrap {
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.platform-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.platform-table th,
+.platform-table td {
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.platform-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: rgba(255, 255, 255, 0.75);
+}

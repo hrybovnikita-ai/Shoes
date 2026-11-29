@@ -6,6 +6,12 @@ import { shoesAPI } from "../api";
 import { ProductGridSkeleton } from "../components/Skeleton";
 import { brandFilters, categories, genders } from "../data/catalog";
 import useDocumentMeta from "../hooks/useDocumentMeta";
+import { ForYouRow } from "../components/RecommendationRow";
+import PromotionalSneakerCarousel from "../components/PromotionalSneakerCarousel";
+import HomeFeatureCards from "../components/HomeFeatureCards";
+import RotatingHeroImage from "../components/RotatingHeroImage";
+import useDailyRotation from "../hooks/useDailyRotation";
+import "../components/recommendation-glass.css";
 
 const PRICE_RANGES = {
   all: { label: "Any price", test: () => true },
@@ -83,9 +89,17 @@ function Row({ title, eyebrow, items, cardProps, action }) {
   );
 }
 
+function pickFromCatalog(products, ids) {
+  if (!ids?.length) return [];
+  const map = new Map(products.map((p) => [p.id, p]));
+  return ids.map((id) => map.get(id)).filter(Boolean);
+}
+
 export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQuickView, recent }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const onHome = location.pathname === "/";
+  const daily = useDailyRotation({ enabled: onHome });
   const params = new URLSearchParams(location.search);
   const category = categories.some((c) => c.name === params.get("category")) ? params.get("category") : "All";
 
@@ -172,8 +186,23 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
   const bestSellers = hasSales
     ? [...products].filter((p) => p.unitsSold > 0).sort((a, b) => b.unitsSold - a.unitsSold).slice(0, 4)
     : [];
-  const featured = [...products].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)).slice(0, 4);
-  const newArrivals = [...products].sort((a, b) => b.id - a.id).slice(0, 4);
+  const fallbackFeatured = [...products].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)).slice(0, 4);
+  const fallbackTrending = [...products]
+    .sort((a, b) => (b.unitsSold || 0) - (a.unitsSold || 0) || (b.rating ?? 0) - (a.rating ?? 0))
+    .slice(0, 4);
+  const newArrivals = [...products].sort((a, b) => b.id - a.id).slice(0, 6);
+
+  const rotationFeatured = daily.resolveProducts(daily.featuredIds);
+  const rotationTrending = daily.resolveProducts(daily.trendingIds);
+  const featured = rotationFeatured.length >= 4 ? rotationFeatured : pickFromCatalog(products, daily.featuredIds).length ? pickFromCatalog(products, daily.featuredIds) : fallbackFeatured;
+  const trending = rotationTrending.length >= 4 ? rotationTrending : pickFromCatalog(products, daily.trendingIds).length ? pickFromCatalog(products, daily.trendingIds) : fallbackTrending;
+
+  const heroProduct = daily.hero?.id ? products.find((p) => p.id === daily.hero.id) || daily.hero : null;
+
+  const heroBlurb =
+    onHome && daily.hero?.shortIntro
+      ? String(daily.hero.shortIntro).split(/(?<=[.!?])\s+/)[0]
+      : "Discover premium sneakers, iconic styles and everyday essentials. Your next favorite pair starts here.";
   const recentProducts = recent.map((id) => products.find((p) => p.id === id)).filter(Boolean).slice(0, 4);
 
   return (
@@ -188,10 +217,14 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
             <br />
             WAY<span className="accent">.</span>
           </h1>
-          <p>Discover premium sneakers, iconic styles and everyday essentials. Your next favorite pair starts here.</p>
+          <p>{heroBlurb}</p>
           <div className="hero-actions">
-            <button type="button" className="primary" onClick={() => chooseCategory("All")}>
-              EXPLORE COLLECTION →
+            <button
+              type="button"
+              className="primary"
+              onClick={() => (heroProduct ? onOpen(heroProduct) : chooseCategory("All"))}
+            >
+              {heroProduct?.name ? `SHOP ${heroProduct.name.split(" ").slice(0, 3).join(" ").toUpperCase()} →` : "EXPLORE COLLECTION →"}
             </button>
             <button type="button" className="ghost" onClick={() => navigate("/categories")}>
               Shop by category
@@ -209,34 +242,25 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
             </span>
           </div>
         </div>
-        <img
-          className="hero-image"
-          src="/images/hero-sneaker-1200.webp"
-          alt="Nike Air Max 270 sneaker product photo"
-          fetchPriority="high"
-          width="1200"
-          height="900"
-        />
+        {onHome ? <RotatingHeroImage hero={daily.hero} /> : (
+          <img
+            className="hero-image"
+            src="/images/hero-sneaker-1200.webp"
+            alt="Nike Air Max 270 sneaker product photo"
+            fetchPriority="high"
+            width={1200}
+            height={900}
+          />
+        )}
       </section>
 
-      <section className="benefits" id="features" aria-label="Customer benefits">
-        <div>
-          <strong>↗ Free Shipping</strong>
-          <small>On orders of $150 or more</small>
-        </div>
-        <div>
-          <strong>⚡ Premium Quality</strong>
-          <small>Carefully selected footwear</small>
-        </div>
-        <div>
-          <strong>🔒 Secure Checkout</strong>
-          <small>No card data stored on SHOES</small>
-        </div>
-        <div>
-          <strong>↩ Easy Returns</strong>
-          <small>30-day return policy (demo)</small>
-        </div>
-      </section>
+      {onHome && <PromotionalSneakerCarousel slides={daily.promoSlides} />}
+
+      {location.pathname === "/" && (
+        <ForYouRow cardProps={cardProps} />
+      )}
+
+      <HomeFeatureCards />
 
       <section className="section" id="categories">
         <div className="section-heading">
@@ -269,7 +293,18 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
 
       {catalog.loading ? null : (
         <>
-          <Row title="Featured Sneakers" eyebrow="TOP RATED" items={featured} cardProps={cardProps} />
+          <Row
+            title="Featured Sneakers"
+            eyebrow={onHome && daily.dateKey ? `DAILY PICK · ${daily.dateKey}` : "TOP RATED"}
+            items={featured}
+            cardProps={cardProps}
+          />
+          <Row
+            title="Trending Sneakers"
+            eyebrow={onHome && daily.dateKey ? "TRENDING TODAY" : "HOT RIGHT NOW"}
+            items={trending}
+            cardProps={cardProps}
+          />
           {bestSellers.length > 0 && (
             <Row title="Best Sellers" eyebrow="MOST ORDERED IN THIS STORE" items={bestSellers} cardProps={cardProps} />
           )}

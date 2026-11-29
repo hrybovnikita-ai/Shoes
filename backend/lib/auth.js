@@ -41,7 +41,7 @@ function getFirebaseAuth() {
 }
 
 function isLocalDevParty(origin) {
-  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  return /^http:\/\/(([\w-]+\.)*localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
 }
 
 function authorizedParties() {
@@ -217,6 +217,11 @@ function makeMiddleware(pool, { required }) {
     try {
       req.identity = await verifyToken(b.token);
       req.user = await resolveUser(pool, req.identity);
+      try {
+        require("../security/sessions").touch(req);
+      } catch {
+        /* optional */
+      }
       return next();
     } catch (err) {
       if (err instanceof AuthError) {

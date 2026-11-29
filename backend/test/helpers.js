@@ -6,7 +6,10 @@
 process.env.NODE_ENV = "test";
 process.env.RATE_LIMIT_DISABLED ??= "true"; // the limiter has its own unit test
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || "postgres://shoes:local-shoes-only@127.0.0.1:55433/shoes_test";
-process.env.FRONTEND_URL = "http://localhost:5173";
+process.env.FRONTEND_URL = "http://shoes.localhost:5173";
+process.env.SHOES_QA_MODE = "true";
+if (process.env.TEST_REDIS_URL) process.env.REDIS_URL = process.env.TEST_REDIS_URL;
+else if (!process.env.REDIS_URL) process.env.REDIS_URL = "";
 
 const u = new URL(process.env.DATABASE_URL);
 if (!["127.0.0.1", "localhost"].includes(u.hostname) || !u.pathname.endsWith("_test")) {

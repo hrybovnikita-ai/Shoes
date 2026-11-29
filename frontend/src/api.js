@@ -1,3 +1,5 @@
+import { searchHeaders } from "./lib/searchDevice";
+
 const API_URL = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 
 export class ApiError extends Error {
@@ -31,6 +33,7 @@ async function request(path, { token, headers, signal, ...options } = {}) {
       signal,
       headers: {
         Accept: "application/json",
+        ...searchHeaders(),
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...authHeaders(token),
         ...headers,
@@ -123,6 +126,18 @@ const enc = encodeURIComponent;
 
 export const shoesAPI = {
   search: (params, opts) => request(`/search?${new URLSearchParams(params)}`, opts),
+  searchSuggest: (params, opts) => request(`/search/suggest?${new URLSearchParams(params)}`, opts),
+  searchInsights: (opts) => request("/search/insights", opts),
+  recordSearch: (q, opts = {}) =>
+    request("/search/events", { method: "POST", body: json({ q }), ...opts }),
+  getReturns: (token) => request("/me/returns", { token }),
+  getReturn: (id, token) => request(`/me/returns/${enc(id)}`, { token }),
+  returnEligibility: (orderId, token) => request(`/me/orders/${enc(orderId)}/return-eligibility`, { token }),
+  createReturn: (body, token) => request("/me/returns", { method: "POST", body: json(body), token }),
+  cancelReturn: (id, token) => request(`/me/returns/${enc(id)}/cancel`, { method: "POST", token }),
+  adminReturns: (token) => request("/admin/returns", { token }),
+  adminReturnAction: (id, body, token) =>
+    request(`/admin/returns/${enc(id)}`, { method: "PATCH", body: json(body), token }),
   inventory: (id, opts) => request(`/products/${enc(id)}/inventory`, opts),
   sizeGuide: (brand) => request(`/size-guide?${new URLSearchParams({brand})}`),
   getSizes: (token) => request('/me/sizes', {token}),
@@ -150,6 +165,43 @@ export const shoesAPI = {
     }),
   updateFulfillment: (id, body, token) =>
     request(`/admin/orders/${enc(id)}/fulfillment`, { method: 'PATCH', body: json(body), token }),
+  sizeGuideRecommend: (brand, footCm) =>
+    request(`/size-guide?${new URLSearchParams({ brand, footCm: String(footCm) })}`),
+  supportStatus: () => request('/support/status'),
+  supportOpenThread: (body, token) =>
+    request('/support/threads', { method: 'POST', body: body ? json(body) : undefined, token }),
+  supportCurrentThread: (token) => request('/support/threads/current', { token }),
+  supportMessages: (id, { token, guestToken } = {}) =>
+    request(`/support/threads/${enc(id)}/messages`, {
+      token,
+      headers: guestToken ? { 'x-support-token': guestToken } : {},
+    }),
+  supportSend: (id, body, { token, guestToken } = {}) =>
+    request(`/support/threads/${enc(id)}/messages`, {
+      method: 'POST',
+      body: json({ ...body, guestToken: guestToken || body?.guestToken }),
+      token,
+      headers: guestToken ? { 'x-support-token': guestToken } : {},
+    }),
+  supportMarkRead: (id, { token, guestToken } = {}) =>
+    request(`/support/threads/${enc(id)}/read`, {
+      method: 'POST',
+      token,
+      headers: guestToken ? { 'x-support-token': guestToken } : {},
+    }),
+  supportSummary: (token) => request('/me/support/summary', { token }),
+  adminSupportSummary: (token) => request('/admin/support/summary', { token }),
+  adminSupportThreads: (token, status = 'open') =>
+    request(`/admin/support/threads?${new URLSearchParams({ status })}`, { token }),
+  adminSupportMessages: (id, token) => request(`/admin/support/threads/${enc(id)}/messages`, { token }),
+  adminSupportSend: (id, body, token) =>
+    request(`/admin/support/threads/${enc(id)}/messages`, { method: 'POST', body: json(body), token }),
+  adminSupportRead: (id, token) =>
+    request(`/admin/support/threads/${enc(id)}/read`, { method: 'POST', token }),
+  adminSupportPresence: (online, token) =>
+    request('/admin/support/presence', { method: 'PUT', body: json({ online }), token }),
+  adminSupportClose: (id, token) =>
+    request(`/admin/support/threads/${enc(id)}`, { method: 'PATCH', body: json({ status: 'closed' }), token }),
   // ========================================
   // GENERAL
   // ========================================
@@ -200,6 +252,8 @@ export const shoesAPI = {
   // PRODUCTS
   // ========================================
 
+  getDailyRotation: (opts) => request("/catalog/daily-rotation", opts),
+
   getProducts: (opts) => request("/products", opts),
 
   getProduct: (id, opts) => request(`/products/${enc(id)}`, opts),
@@ -219,15 +273,106 @@ export const shoesAPI = {
   // SHOPPING CART
   // ========================================
 
-  quote: (items, promoCode, opts) =>
-    request("/cart/quote", {
+  quote: (items, promoCode, opts = {}) => {
+    const { giftCardCode, ...rest } = opts;
+    return request("/cart/quote", {
       method: "POST",
       body: json({
         items,
         promoCode,
+        ...(giftCardCode ? { giftCardCode } : {}),
       }),
+      ...rest,
+    });
+  },
+
+  recordProductView: (productId, token, opts) =>
+    request("/events/product-view", {
+      method: "POST",
+      body: json({ productId }),
+      token,
       ...opts,
     }),
+
+  getRecommendationsForYou: (opts = {}) =>
+    request(`/recommendations/for-you?limit=${opts.limit || 12}`, opts),
+
+  getSimilarProducts: (productId, opts = {}) =>
+    request(`/recommendations/similar/${enc(productId)}?limit=${opts.limit || 8}`, opts),
+
+  getGiftCards: (token) => request("/me/gift-cards", { token }),
+
+  purchaseGiftCard: (amountCents, token, extra = {}) =>
+    request("/me/gift-cards/purchase", {
+      method: "POST",
+      body: json({ amountCents, ...extra }),
+      token,
+    }),
+
+  lookupGiftCard: (code, token) =>
+    request("/me/gift-cards/lookup", {
+      method: "POST",
+      body: json({ code }),
+      token,
+    }),
+
+  getNotifications: (token, params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.limit) qs.set("limit", String(params.limit));
+    if (params.category) qs.set("category", params.category);
+    if (params.unread) qs.set("unread", "1");
+    if (params.since) qs.set("since", params.since);
+    const q = qs.toString();
+    return request(`/me/notifications${q ? `?${q}` : ""}`, { token });
+  },
+
+  getNotificationUnreadCount: (token) => request("/me/notifications/unread-count", { token }),
+
+  markNotificationRead: (id, token) =>
+    request(`/me/notifications/${enc(id)}/read`, { method: "PATCH", token }),
+
+  markAllNotificationsRead: (token) =>
+    request("/me/notifications/mark-all-read", { method: "POST", token }),
+
+  deleteNotification: (id, token) =>
+    request(`/me/notifications/${enc(id)}`, { method: "DELETE", token }),
+
+  getNotificationPreferences: (token) => request("/me/notification-preferences", { token }),
+
+  updateNotificationPreferences: (preferences, token) =>
+    request("/me/notification-preferences", {
+      method: "PUT",
+      body: json({ preferences }),
+      token,
+    }),
+
+  getDevices: (token) => request("/me/devices", { token }),
+
+  revokeDevice: (deviceId, token) =>
+    request(`/me/devices/${enc(deviceId)}/revoke`, { method: "POST", token }),
+
+  getAdminWarehouse: (token) => request("/admin/warehouse/overview", { token }),
+
+  patchWarehouseVariant: (variantId, body, token) =>
+    request(`/admin/warehouse/variants/${enc(variantId)}`, {
+      method: "PATCH",
+      body: json(body),
+      token,
+    }),
+
+  getAdminSecurity: (token) => request("/admin/security/overview", { token }),
+
+  adminPlatformOverview: (token) => request("/admin/platform/overview", { token }),
+  adminPlatformEvents: (token, params = {}) =>
+    request(`/admin/platform/events/history?limit=${params.limit || 40}`, { token }),
+  adminPlatformPromotions: (token) => request("/admin/platform/promotions", { token }),
+  adminPlatformCache: (token) => request("/admin/platform/cache", { token }),
+  adminPlatformJobs: (token) => request("/admin/platform/jobs", { token }),
+  adminPlatformProcessEvents: (token, body) =>
+    request("/admin/platform/events/process", { method: "POST", body: json(body), token }),
+  adminPlatformJobTick: (token) => request("/admin/platform/jobs/tick", { method: "POST", token }),
+  adminPlatformInvalidateCache: (token, scope = "all") =>
+    request("/admin/platform/cache/invalidate", { method: "POST", body: json({ scope }), token }),
 
   // ========================================
   // ORDERS

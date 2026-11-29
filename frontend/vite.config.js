@@ -1,13 +1,16 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+const DEV_OPEN_URL = "http://shoes.localhost:5173/";
+
 export default defineConfig({
   plugins: [react()],
 
   server: {
-    host: "127.0.0.1",
+    host: true,
     port: 5173,
     strictPort: true,
+    open: DEV_OPEN_URL,
 
     proxy: {
       "/api": {

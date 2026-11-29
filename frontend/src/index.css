@@ -58,7 +58,7 @@ html {
   padding: 0;
 
   scroll-behavior: smooth;
-  scroll-padding-top: 100px;
+  scroll-padding-top: max(100px, calc(72px + env(safe-area-inset-top, 0px)));
 }
 
 body {

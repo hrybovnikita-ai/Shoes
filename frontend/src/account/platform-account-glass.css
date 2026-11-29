@@ -1,0 +1,47 @@
+.platform-gift-panel {
+  border: 1px solid rgba(183, 255, 53, 0.12);
+  background: linear-gradient(155deg, rgba(18, 18, 18, 0.75), rgba(0, 0, 0, 0.5));
+  backdrop-filter: blur(14px);
+}
+
+.gift-amount-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+
+.gift-amount-btn {
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(183, 255, 53, 0.35);
+  background: rgba(183, 255, 53, 0.08);
+  color: #eaffc5;
+  font-weight: 600;
+}
+
+.gift-fresh-code {
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: rgba(183, 255, 53, 0.1);
+  word-break: break-all;
+}
+
+.gift-card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.gift-card-glass {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}

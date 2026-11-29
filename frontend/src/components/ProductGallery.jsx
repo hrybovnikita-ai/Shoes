@@ -46,8 +46,8 @@ export default function ProductGallery({ slides = [], productName, badge, discou
   const multi = items.length > 1;
 
   return (
-    <section className="shoe-gallery" aria-label="Product images">
-      <div className="shoe-gallery-sticky">
+    <section className="shoe-gallery shoe-gallery--vertical" aria-label="Product images">
+      <div className="shoe-gallery-frame">
         <div className="shoe-gallery-main-wrap">
           {(badge || discount > 0) && (
             <div className="shoe-gallery-badges">
@@ -84,7 +84,7 @@ export default function ProductGallery({ slides = [], productName, badge, discou
                     <ProductImage
                       src={slide.url}
                       alt={`${productName} — ${slide.label}`}
-                      sizes="(max-width: 900px) 100vw, 50vw"
+                      sizes="(max-width: 768px) 100vw, min(920px, 92vw)"
                       width="900"
                       height="900"
                       loading={i === 0 ? "eager" : "lazy"}

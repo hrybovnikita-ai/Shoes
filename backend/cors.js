@@ -12,6 +12,7 @@
 const DEFAULT_ORIGINS = [
   "https://shoes-red-alpha.vercel.app",
   "https://shoes.is-a.dev",
+  "http://shoes.localhost:5173",
   "http://localhost:5173",
   "http://localhost:5174",
   "http://localhost:5175",

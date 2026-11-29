@@ -51,7 +51,7 @@ function constructWebhookEvent(rawBody, signature) {
 async function createCheckoutSession({ order, lines, totals, successUrl, cancelUrl }) {
   const stripe = getStripe();
   if (!stripe) throw new Error("Stripe is not configured");
-  let discounts;
+  const discounts = [];
   if (totals.discountCents > 0) {
     const coupon = await stripe.coupons.create({
       amount_off: totals.discountCents,
@@ -61,7 +61,18 @@ async function createCheckoutSession({ order, lines, totals, successUrl, cancelU
       name: `${totals.promoCode} (${totals.promoPercent}% off)`,
       metadata: { order_id: order.id },
     });
-    discounts = [{ coupon: coupon.id }];
+    discounts.push({ coupon: coupon.id });
+  }
+  if (Number(totals.giftCardAppliedCents) > 0) {
+    const coupon = await stripe.coupons.create({
+      amount_off: totals.giftCardAppliedCents,
+      currency: "usd",
+      duration: "once",
+      max_redemptions: 1,
+      name: "Gift card",
+      metadata: { order_id: order.id, kind: "gift_card" },
+    });
+    discounts.push({ coupon: coupon.id });
   }
   const session = await stripe.checkout.sessions.create(
     {
@@ -79,7 +90,7 @@ async function createCheckoutSession({ order, lines, totals, successUrl, cancelU
           },
         },
       })),
-      ...(discounts ? { discounts } : {}),
+      ...(discounts.length ? { discounts } : {}),
       shipping_options: [
         {
           shipping_rate_data: {

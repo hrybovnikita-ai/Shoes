@@ -1,0 +1,66 @@
+/* Custom Clerk forms. Scoped so the legacy Firebase flow keeps its layout. */
+.clerk-auth.auth-page {
+  --auth-bg: #0b0b0b;
+  --auth-card: rgb(25 25 25 / 76%);
+  --auth-input: rgb(255 255 255 / 2%);
+  --auth-accent: #baff39;
+  --auth-border: rgb(255 255 255 / 15%);
+  background: radial-gradient(ellipse at 50% 0%, #baff3909, transparent 55%), var(--auth-bg);
+  padding: 48px 20px;
+}
+.clerk-auth .auth-container { max-width: 448px; }
+.clerk-auth .custom-auth {
+  border-radius: 20px;
+  padding: 32px;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 24px 80px #0004, inset 0 1px 0 #ffffff07;
+}
+.custom-auth .auth-top { margin-bottom: 28px; }
+.custom-auth .auth-top h1 { font-size: 30px; letter-spacing: -1px; outline: none; }
+.custom-auth .auth-top p { overflow-wrap: anywhere; margin-bottom: 0; }
+.custom-auth .auth-eyebrow { font-size: 9px; letter-spacing: 1.6px; }
+.custom-auth .auth-form { gap: 17px; }
+.custom-auth .auth-field input { border-radius: 12px; font-size: 16px; transition: border-color .2s, box-shadow .2s; }
+.custom-auth .auth-field input:focus-visible { box-shadow: 0 0 0 3px #baff391a; }
+.custom-auth .auth-submit, .custom-auth .auth-google { border-radius: 999px; min-height: 48px; }
+.custom-auth .auth-submit { font-weight: 750; font-size: 15px; }
+.custom-auth .auth-submit span { margin-left: 8px; }
+.custom-auth .auth-google { background: transparent; }
+.custom-auth .auth-divider { margin: 22px 0; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 400; }
+.custom-auth .auth-hint { margin: -9px 0 0; font-size: 12px; line-height: 1.5; color: var(--auth-muted); }
+.custom-auth .auth-forgot { align-self: flex-end; }
+.custom-auth .auth-code { text-align: center; letter-spacing: 4px; }
+.custom-auth .auth-code::placeholder { letter-spacing: 0; }
+.custom-auth .auth-back { display: block; margin: 24px auto 0; }
+.custom-auth .auth-switch { margin: 22px 0 0; font-size: 12px; }
+.custom-auth .auth-switch a { color: var(--auth-accent); font-weight: 700; text-decoration: none; }
+.custom-auth #clerk-captcha:empty { display: none; }
+.custom-auth button:disabled { opacity: .55; cursor: wait; transform: none; }
+.custom-auth button:focus-visible, .custom-auth a:focus-visible { outline: 2px solid var(--auth-accent); outline-offset: 4px; }
+.custom-auth .auth-error, .custom-auth .auth-success { margin: 0; border-radius: 12px; }
+.clerk-auth .auth-legacy-link { text-align: center; color: var(--auth-muted); font-size: 12px; line-height: 1.7; margin: 24px 12px 0; }
+.clerk-auth .auth-legacy-link button { color: var(--auth-accent); border: 0; background: none; cursor: pointer; }
+.clerk-auth .auth-legacy-link small { display: block; margin-top: 8px; font-size: 11px; opacity: .8; }
+:root[data-theme="light"] .clerk-auth.auth-page {
+  --auth-bg: #f5f6f2; --auth-card: rgb(255 255 255 / 78%); --auth-input: rgb(255 255 255 / 60%);
+  --auth-border: #d4d8cc; --auth-text: #151515; --auth-muted: #62665d;
+}
+:root[data-theme="light"] .custom-auth .auth-link,
+:root[data-theme="light"] .custom-auth .auth-switch a,
+:root[data-theme="light"] .custom-auth .auth-eyebrow,
+:root[data-theme="light"] .clerk-auth .auth-legacy-link button { color: #426600; }
+:root[data-theme="light"] .custom-auth .auth-error { color: #a51919; }
+:root[data-theme="light"] .custom-auth .auth-success { color: #426600; }
+@media (max-width: 600px) {
+  .clerk-auth.auth-page { padding: 30px 16px; }
+  .clerk-auth .custom-auth { padding: 28px 22px; }
+  .custom-auth .auth-top h1 { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .custom-auth *, .custom-auth *::before { transition: none !important; }
+  .custom-auth .auth-submit:hover { transform: none; }
+}
+
+.clerk-auth .auth-container { display: block; }
+.clerk-auth .custom-auth { width: 100%; box-sizing: border-box; }

@@ -1,12 +1,14 @@
 // SHOES end-to-end smoke test (Playwright library, no test runner).
-// Requires: frontend served at E2E_BASE_URL (default http://localhost:4173) whose /api proxies
+// Requires: frontend served at E2E_BASE_URL (default http://shoes.localhost:5173) whose /api proxies
 // to a LOCAL backend wired to a LOCAL Postgres and the Firebase Auth emulator. Never point at production.
 import { chromium } from "playwright";
 import fs from "node:fs";
 
-const BASE = process.env.E2E_BASE_URL || "http://localhost:4173";
+import { DEFAULT_E2E_FRONTEND, assertLocalE2eBase } from "./local-dev-host.mjs";
+
+const BASE = process.env.E2E_BASE_URL || DEFAULT_E2E_FRONTEND;
 const SHOTS = process.env.E2E_SHOTS_DIR || "/workspace/shots";
-if (!/^http:\/\/(localhost|127\.0\.0\.1)/.test(BASE)) throw new Error("E2E only runs against localhost");
+assertLocalE2eBase(BASE);
 fs.mkdirSync(SHOTS, { recursive: true });
 
 const results = [];
@@ -47,6 +49,38 @@ async function fillCheckout(p, { name = "E2E Tester", mail } = {}) {
   await p.locator('input[name="postalCode"]').fill("01001");
 }
 
+async function payOnPaymentPage(p) {
+  await p.getByTestId("checkout-continue").click();
+  await p.waitForURL(/\/checkout\/payment/, { timeout: 15000 });
+  await p.getByTestId("payment-pay").click();
+  await p.waitForURL(/\/success/, { timeout: 30000 });
+}
+
+await step("daily sneaker rotation API", async () => {
+  await page.goto(BASE + "/");
+  const body = await page.evaluate(async () => {
+    const res = await fetch("/api/catalog/daily-rotation");
+    if (!res.ok) throw new Error(`rotation API ${res.status}`);
+    return res.json();
+  });
+  assert(body.rotation?.heroProductId, "missing hero rotation");
+  assert(body.rotation.promoSlides?.length === 6, `expected 6 promo slides, got ${body.rotation.promoSlides?.length}`);
+});
+
+await step("homepage premium promo carousel", async () => {
+  await page.goto(BASE + "/");
+  await page.waitForLoadState("domcontentloaded");
+  const carousel = page.getByTestId("promo-carousel");
+  await carousel.waitFor({ timeout: 12000 });
+  await carousel.getByRole("heading", { name: /Find your style/i }).waitFor();
+  await carousel.getByText(/Step into the future/i).waitFor();
+  await carousel.getByTestId("promo-carousel-next").click();
+  await carousel.getByText(/Beyond comfort/i).waitFor({ timeout: 8000 });
+  await carousel.getByRole("link", { name: /Discover more/i }).first().click();
+  await page.waitForURL(/\/product\/\d+/, { timeout: 10000 });
+  assert(/\/product\//.test(page.url()), "promo CTA should open a product page");
+});
+
 await step("home renders catalog", async () => {
   await page.goto(BASE + "/");
   await page.getByTestId("product-card").first().waitFor({ timeout: 15000 });
@@ -81,15 +115,14 @@ await step("cart promo SHOES10 applies", async () => {
 await step("checkout validation blocks empty form", async () => {
   await page.goto(BASE + "/checkout");
   await page.getByTestId("checkout-total").waitFor();
-  await page.locator(".checkout-submit").click();
+  await page.getByTestId("checkout-continue").click();
   await page.locator(".field-error").first().waitFor({ timeout: 3000 });
   assert(page.url().includes("/checkout"), "left checkout with invalid form");
 });
 
 await step("guest demo checkout", async () => {
   await fillCheckout(page, { mail: "guest-e2e@example.com" });
-  await page.locator(".checkout-submit").click();
-  await page.waitForURL(/\/success/, { timeout: 15000 });
+  await payOnPaymentPage(page);
   guestOrderId = (await page.getByTestId("order-number").innerText()).trim();
   assert(guestOrderId.length > 8, "no order number");
   assert(/demo/i.test(await page.getByTestId("payment-status").innerText()), "payment status not demo");
@@ -103,7 +136,7 @@ await step("PDF receipt download", async () => {
 });
 
 await step("register via Firebase emulator", async () => {
-  await page.goto(BASE + "/register");
+  await page.goto(BASE + "/register?method=firebase");
   await page.locator("#auth-name").fill("E2E Account");
   await page.locator("#auth-email").fill(email);
   await page.locator("#auth-password").fill(password);
@@ -133,8 +166,7 @@ await step("signed-in demo order appears in My Orders", async () => {
   await page.waitForURL(/\/checkout/);
   await page.getByTestId("checkout-total").waitFor();
   await fillCheckout(page);
-  await page.locator(".checkout-submit").click();
-  await page.waitForURL(/\/success/, { timeout: 15000 });
+  await payOnPaymentPage(page);
   userOrderId = (await page.getByTestId("order-number").innerText()).trim();
   await page.goto(BASE + "/account#orders");
   await page.getByTestId("order-card").first().waitFor({ timeout: 10000 });
@@ -143,7 +175,20 @@ await step("signed-in demo order appears in My Orders", async () => {
   assert(!text.join(" ").includes(guestOrderId), "guest order leaked into account");
 });
 
+await step("notification center bell and dropdown", async () => {
+  await page.goto(BASE + "/");
+  const bell = page.getByTestId("notification-bell");
+  await bell.waitFor({ timeout: 10000 });
+  await bell.click();
+  await page.getByRole("dialog", { name: "Notifications" }).waitFor();
+  await page.getByText(/Order confirmed|Payment successful|Notifications/i).first().waitFor({ timeout: 20000 });
+  await page.goto(BASE + "/notifications");
+  await page.getByRole("heading", { name: /Notifications/i }).waitFor();
+});
+
 await step("cancel own order", async () => {
+  await page.goto(BASE + "/account#orders");
+  await page.getByTestId("order-card").first().waitFor({ timeout: 10000 });
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: /cancel order/i }).first().click();
   await page.getByText(/cancelled/i).first().waitFor({ timeout: 8000 });
@@ -184,9 +229,8 @@ await step("responsive screenshots + no horizontal overflow", async () => {
     const p = await ctx.newPage();
     p.on("pageerror", (e) => consoleErrors.push(`${w}px pageerror ${e.message}`));
     for (const [name, path] of pages) {
-      await p.goto(BASE + path);
-      await p.waitForLoadState("networkidle");
-      await p.waitForTimeout(400);
+      await p.goto(BASE + path, { waitUntil: "domcontentloaded" });
+      await p.waitForTimeout(600);
       const sw = await p.evaluate(() => document.documentElement.scrollWidth);
       if (sw > w + 1) overflow.push(`${name}@${w}: ${sw}px`);
       await p.screenshot({ path: `${SHOTS}/shoes-${name}-${w}.png`, fullPage: name !== "home" });

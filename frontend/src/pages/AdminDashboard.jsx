@@ -5,7 +5,24 @@ import "./AdminDashBoard.css";
 
 import AdminCommerce from "../commerce/AdminCommerce";
 import AdminTrackingPanel from "../admin/AdminTrackingPanel";
-const sections = ["Overview", "Products", "Inventory", "Orders", "Tracking", "Users"];
+import AdminSupportPanel from "../admin/AdminSupportPanel";
+import AdminReturnsPanel from "../admin/AdminReturnsPanel";
+import AdminWarehousePanel from "../admin/AdminWarehousePanel";
+import AdminSecurityPanel from "../admin/AdminSecurityPanel";
+import AdminPlatformPanel from "../admin/AdminPlatformPanel";
+const sections = [
+  "Overview",
+  "Products",
+  "Inventory",
+  "Warehouse",
+  "Platform",
+  "Orders",
+  "Returns",
+  "Tracking",
+  "Security",
+  "Support",
+  "Users",
+];
 
 const money = (value) =>
   new Intl.NumberFormat("en-US", {
@@ -200,7 +217,10 @@ export default function AdminDashboard() {
           </>
         )}
 
-        {section === "Inventory" && <AdminCommerce/>}
+        {section === "Inventory" && <AdminCommerce />}
+        {section === "Warehouse" && <AdminWarehousePanel />}
+        {section === "Platform" && <AdminPlatformPanel />}
+        {section === "Security" && <AdminSecurityPanel />}
         {section === "Products" && (
           <div className="admin-panel">
             <div className="admin-panel-header">
@@ -304,6 +324,10 @@ export default function AdminDashboard() {
             }}
           />
         )}
+
+        {section === "Returns" && <AdminReturnsPanel />}
+
+        {section === "Support" && <AdminSupportPanel />}
 
         {section === "Users" && (
           <div className="admin-panel">

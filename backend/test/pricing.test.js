@@ -17,7 +17,7 @@ test("promo codes and shipping rules", () => {
   const none = be.calculateTotals([{ unitPriceCents: 14999, quantity: 1 }], "");
   assert.equal(none.shippingCents, 1000);
   assert.equal(be.calculateTotals([], "SHOES10").totalCents, 0);
-  assert.equal(be.isValidPromoCode("NOPE"), false);
+  assert.equal(be.isValidPromoCodeFormat("NOPE"), true);
   assert.equal(be.isValidPromoCode(""), true);
   assert.equal(be.calculateTotals([{ unitPriceCents: 1000, quantity: 1 }], "NOPE").discountCents, 0);
 });

@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { saveBlob, shoesAPI } from "./api";
@@ -7,6 +8,7 @@ import { LinesSkeleton } from "./components/Skeleton";
 import useDocumentMeta from "./hooks/useDocumentMeta";
 import { formatDate, money } from "./lib/format";
 import "./CheckoutPage.css";
+import "./checkout/payment.css";
 
 function readSession(key) {
   try {
@@ -159,17 +161,35 @@ export default function SuccessPage({ onComplete }) {
   const paid = order?.paymentStatus === "paid";
   const cancelled = /CANCELLED|EXPIRED/.test(order?.status || "");
 
+  const showCelebrate = order && !loading && !waiting && !cancelled;
+
   return (
-    <main className="checkout-page" id="main-content">
+    <main className="checkout-page success-motion-root" id="main-content">
       <div className="checkout-container success-container">
-        <div className="checkout-heading">
+        <motion.div
+          className="checkout-heading"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        >
           <span>SHOES / ORDER</span>
           <h1>
             {cancelled ? "Order Cancelled" : waiting ? "Confirming Payment…" : paid ? "Payment Received" : "Order Confirmed"}
             <span className="accent">.</span>
           </h1>
           {order && <p>Order number <strong data-testid="order-number">{order.id}</strong></p>}
-        </div>
+          {showCelebrate && (
+            <motion.p
+              className="success-pulse-badge"
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.15, type: "spring", stiffness: 280, damping: 22 }}
+              role="status"
+            >
+              ✓ Demo payment complete — receipt sent to your inbox
+            </motion.p>
+          )}
+        </motion.div>
 
         {loading && <LinesSkeleton lines={4} />}
         {error && (
@@ -186,7 +206,13 @@ export default function SuccessPage({ onComplete }) {
         )}
 
         {order && !loading && (
-          <section className="checkout-panel receipt" aria-label="Receipt">
+          <motion.section
+            className="checkout-panel receipt checkout-summary-glass"
+            aria-label="Receipt"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          >
             <div className="receipt-meta">
               <div>
                 <span>Date</span>
@@ -251,7 +277,7 @@ export default function SuccessPage({ onComplete }) {
                 Continue Shopping
               </button>
             </div>
-          </section>
+          </motion.section>
         )}
       </div>
     </main>

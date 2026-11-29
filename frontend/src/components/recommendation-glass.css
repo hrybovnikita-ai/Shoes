@@ -1,0 +1,19 @@
+.reco-row.glass-panel {
+  margin: 2rem 0;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(20, 20, 20, 0.72), rgba(8, 8, 8, 0.55));
+  border: 1px solid rgba(183, 255, 53, 0.12);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.reco-row-head h2 {
+  margin: 0.25rem 0 0;
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+}
+
+.reco-loading {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.95rem;
+}

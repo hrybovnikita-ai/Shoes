@@ -1,0 +1,93 @@
+.search-wrap-v2 {
+  position: relative;
+  width: 100%;
+}
+
+.search-panel-glass {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  border-radius: 22px;
+  padding: 12px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.35));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 24px 56px rgba(0, 0, 0, 0.5),
+    0 0 32px rgba(183, 255, 53, 0.08);
+}
+
+.search-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.search-chip {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.search-chip:hover,
+.search-chip:focus-visible {
+  border-color: rgba(183, 255, 53, 0.35);
+  background: rgba(183, 255, 53, 0.1);
+}
+
+.search-suggestions-v2 {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(60vh, 420px);
+  overflow: auto;
+}
+
+.search-suggestions-v2 li {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.search-suggestions-v2 li.active,
+.search-suggestions-v2 li:hover {
+  background: rgba(183, 255, 53, 0.1);
+}
+
+.search-suggestions-v2 .product-image-frame {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.search-suggest-price {
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.search-suggest-kind {
+  font-size: 0.75rem;
+  color: #b7ff35;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+:root[data-theme="light"] .search-panel-glass {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.86), rgba(245, 245, 245, 0.94));
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
+}

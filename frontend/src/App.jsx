@@ -28,15 +28,18 @@ import {
 
 import { KEYS } from "./lib/storage";
 import HomePage from "./pages/HomePage";
+import LiveSupportWidget from "./support/LiveSupportWidget";
 
 import "./App.css";
 import "./styles/upgrade.css";
 import "./styles/rounded.css";
 import "./styles/collection-toolbar.css";
+import "./styles/responsive-system.css";
 
 // Lazy-loaded pages
 const ProductPage = lazy(() => import("./ProductPage"));
 const CheckoutPage = lazy(() => import("./CheckoutPage"));
+const PaymentPage = lazy(() => import("./checkout/PaymentPage"));
 const SuccessPage = lazy(() => import("./SuccessPage"));
 const AccountPage = lazy(() => import("./AccountPage.jsx"));
 const AuthPage = lazy(() => import("./AuthPage.jsx"));
@@ -50,6 +53,7 @@ const ImageCreditsPage = lazy(() => import("./pages/ImageCreditsPage.jsx"));
 const CustomizerPage = lazy(() => import("./pages/CustomizerPage.jsx"));
 const OrderTrackingPage = lazy(() => import("./pages/OrderTrackingPage.jsx"));
 const CategoryLandingPage = lazy(() => import("./pages/CategoryLandingPage.jsx"));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage.jsx"));
 
 // Loading screen
 function PageFallback() {
@@ -391,8 +395,22 @@ export default function App() {
           />
 
           <Route
+            path="/checkout/payment"
+            element={<PaymentPage config={config} />}
+          />
+
+          <Route
             path="/success"
             element={<SuccessPage onComplete={cart.clear} />}
+          />
+
+          <Route
+            path="/notifications"
+            element={
+              <RequireAuth>
+                <NotificationsPage />
+              </RequireAuth>
+            }
           />
 
           <Route
@@ -492,6 +510,8 @@ export default function App() {
           }}
         />
       )}
+
+      {!isAdminRoute && !isAuthRoute && <LiveSupportWidget />}
     </div>
   );
 }

@@ -280,6 +280,14 @@ function parseItems(items) {
 
 const CANCELLABLE_STATUSES = new Set(["DEMO_CONFIRMED", "PENDING_PAYMENT"]);
 
+/** Customer-initiated cancel is blocked once fulfillment has left the warehouse. */
+const NON_CANCELLABLE_FULFILLMENT = new Set([
+  "shipped",
+  "out_for_delivery",
+  "delivered",
+  "cancelled",
+]);
+
 function orderRow(o) {
   const paymentProvider = o.payment_provider || "demo";
   const paymentStatus = o.payment_status || "demo";
@@ -307,7 +315,10 @@ function orderRow(o) {
     paymentProcessed: paymentStatus === "paid",
     paidAt: o.paid_at ? new Date(o.paid_at).toISOString() : null,
     cancelledAt: o.cancelled_at ? new Date(o.cancelled_at).toISOString() : null,
-    canCancel: CANCELLABLE_STATUSES.has(o.status) && paymentStatus !== "paid",
+    canCancel:
+      CANCELLABLE_STATUSES.has(o.status) &&
+      paymentStatus !== "paid" &&
+      !NON_CANCELLABLE_FULFILLMENT.has(o.fulfillment_status || "order_confirmed"),
     fulfillmentStatus: o.fulfillment_status || "order_confirmed",
     trackingNumber: o.tracking_number || null,
     carrier: o.carrier || null,
@@ -329,4 +340,5 @@ module.exports = {
   parseItems,
   sslConfig,
   CANCELLABLE_STATUSES,
+  NON_CANCELLABLE_FULFILLMENT,
 };

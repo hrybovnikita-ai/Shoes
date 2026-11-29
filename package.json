@@ -1,0 +1,17 @@
+{
+  "name": "shoes-monorepo",
+  "private": true,
+  "scripts": {
+    "test:backend": "npm test --prefix backend",
+    "test:api-matrix": "npm run test:api-matrix --prefix backend",
+    "test:db-integrity": "npm run test:db-integrity --prefix backend",
+    "test:security": "npm run test:security --prefix backend",
+    "test:coverage": "npm run test:coverage --prefix backend",
+    "qa:load": "npm run qa:load --prefix backend",
+    "qa:load:full": "npm run qa:load:full --prefix backend",
+    "qa:security": "npm run qa:security --prefix backend",
+    "qa:all": "npm run qa:all --prefix backend",
+    "lint:frontend": "npm run lint --prefix frontend",
+    "build:frontend": "npm run build --prefix frontend"
+  }
+}

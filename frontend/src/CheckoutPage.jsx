@@ -2,15 +2,17 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { shoesAPI } from "./api";
 import { useAuth } from "./auth/AuthContext";
-import ProductImage from "./components/ProductImage";
 import { useToast } from "./components/Toast";
 import useDocumentMeta from "./hooks/useDocumentMeta";
-import { cents } from "./lib/format";
 import { calculateTotals, isValidPromoCode, normalizePromoCode, toCents } from "./lib/pricing";
 import { getSavedPromo, savePromo } from "./lib/promo";
 import { KEYS } from "./lib/storage";
 import { validateCheckout } from "./lib/validation";
+import OrderSummary from "./checkout/OrderSummary";
+import { applyPromoCode } from "./checkout/promoCheckout";
+import { saveCheckoutSession } from "./checkout/checkoutSession";
 import "./CheckoutPage.css";
+import "./checkout/payment.css";
 import "./commerce/commerce.css";
 
 const COUNTRIES = [
@@ -63,9 +65,7 @@ export default function CheckoutPage({ cart = [], config }) {
   const [promoInput, setPromoInput] = useState(getSavedPromo);
   const [promoCode, setPromoCode] = useState(getSavedPromo);
   const [promoMessage, setPromoMessage] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("demo");
   const [quote, setQuote] = useState({ loading: true, data: null, error: "" });
-  const [placing, setPlacing] = useState(false);
   const [serverError, setServerError] = useState("");
   const [serverFields, setServerFields] = useState({});
 
@@ -148,18 +148,7 @@ export default function CheckoutPage({ cart = [], config }) {
   });
 
   function applyPromo() {
-    const code = normalizePromoCode(promoInput);
-    if (!code) {
-      setPromoCode("");
-      savePromo("");
-      setPromoMessage("Promo code removed.");
-    } else if (isValidPromoCode(code)) {
-      setPromoCode(code);
-      savePromo(code);
-      setPromoMessage(`${code} applied.`);
-    } else {
-      setPromoMessage("Invalid promo code.");
-    }
+    applyPromoCode(promoInput, { setPromoCode, setPromoMessage, savePromo, isValidPromoCode, normalize: normalizePromoCode });
   }
 
   const [hold,setHold] = useState(null);
@@ -181,59 +170,30 @@ export default function CheckoutPage({ cart = [], config }) {
     catch(e){setServerError(e.message);}
     finally{setReserving(false);}
   }
-  async function placeOrder(e) {
+  function continueToPayment(e) {
     e.preventDefault();
-    if (placing || !ready) return;
+    if (!ready || quote.loading) return;
     setSubmitted(true);
     setServerError("");
     if (Object.keys(validateCheckout(form)).length) {
       document.querySelector(".field.has-error input, .field.has-error select")?.focus();
       return;
     }
-    setPlacing(true);
-    try {
-      const token = user ? await getToken() : null;
-      const reservation = await reserveSizes(token);
-      const result = await shoesAPI.createOrder(
-        {
-          customer: {
-            name: form.name.trim(),
-            email: (user?.email || form.email).trim(),
-            phone: form.phone.trim(),
-            shippingAddress: {
-              street: form.street.trim(),
-              apartment: form.apartment.trim() || undefined,
-              city: form.city.trim(),
-              country: form.country,
-              postalCode: form.postalCode.trim(),
-            },
-          },
-          items: lines,
-          promoCode,
-          paymentMethod,
-          reservationKey: reservation.id,
-        },
-        token
-      );
-      if (!result?.order || !result?.receiptToken) throw new Error("The server returned an invalid order response.");
-      sessionStorage.setItem("shoes-last-order", JSON.stringify(result.order));
-      sessionStorage.setItem("shoes-receipt-token", result.receiptToken);
-      if (buyNow) sessionStorage.removeItem(KEYS.buyNow);
-      savePromo("");
-
-      if (result.checkoutUrl) {
-        // Stripe-hosted payment page (test mode). Card data never touches SHOES.
-        window.location.assign(result.checkoutUrl);
-        return;
-      }
-      navigate("/success", { replace: true, state: { order: result.order, receiptToken: result.receiptToken, clearCart: !buyNow } });
-    } catch (err) {
-      if (err.data?.fields) setServerFields(err.data.fields);
-      setServerError(err.message || "Unable to place your order.");
-      notify(err.message || "Unable to place your order.", { type: "error" });
-    } finally {
-      setPlacing(false);
+    const saved = saveCheckoutSession({
+      form,
+      items,
+      lines,
+      promoCode,
+      buyNow,
+      hold: held ? hold : null,
+    });
+    if (!saved) {
+      const msg = "Could not save your checkout session. Try again.";
+      setServerError(msg);
+      notify(msg, { type: "error" });
+      return;
     }
+    navigate("/checkout/payment");
   }
 
   if (items.length === 0) {
@@ -259,17 +219,21 @@ export default function CheckoutPage({ cart = [], config }) {
       <section className="commerce-panel" aria-label="Stock reservation">
         <h2>Secure your sizes</h2>
         <p role="status">{held ? `Your sizes are reserved for ${Math.max(0,Math.ceil((new Date(hold.expiresAt)-now)/60000))} more minutes.` : 'Reserve your selected sizes for 10 minutes while you complete checkout.'}</p>
-        <button type="button" disabled={held || reserving || placing} onClick={requestHold}>{reserving?'Reserving…':held?'Sizes reserved':'Reserve my sizes'}</button>
+        <button type="button" disabled={held || reserving} onClick={requestHold}>{reserving?'Reserving…':held?'Sizes reserved':'Reserve my sizes'}</button>
       </section>
       <div className="checkout-container">
-        <button type="button" className="checkout-back" onClick={() => navigate(-1)} disabled={placing}>
+        <button type="button" className="checkout-back" onClick={() => navigate(-1)}>
           ← Back
         </button>
 
         <div className="checkout-heading">
           <span>SHOES / CHECKOUT</span>
           <h1>Checkout</h1>
-          <p>{stripeAvailable ? "Pay with Stripe test mode, or place a demo order." : "Demo checkout — no real money will be charged."}</p>
+          <p>
+            {stripeAvailable
+              ? "Continue to payment for demo checkout or Stripe test mode."
+              : "Demo checkout — no real money will be charged."}
+          </p>
         </div>
 
         {cancelledOrder && (
@@ -291,7 +255,7 @@ export default function CheckoutPage({ cart = [], config }) {
         )}
 
         <div className="checkout-layout">
-          <form id="checkout-form" className="checkout-form" onSubmit={placeOrder} noValidate>
+          <form id="checkout-form" className="checkout-form" onSubmit={continueToPayment} noValidate>
             <section className="checkout-panel">
               <h2>01. Contact Information</h2>
               <Field label="Full Name" name="name" error={show("name")}>
@@ -339,35 +303,11 @@ export default function CheckoutPage({ cart = [], config }) {
             </section>
 
             <section className="checkout-panel">
-              <h2>04. Payment Method</h2>
-              <div className="payment-options" role="radiogroup" aria-label="Payment method">
-                <label className={`payment-option ${paymentMethod === "demo" ? "selected" : ""}`}>
-                  <input type="radio" name="payment" value="demo" checked={paymentMethod === "demo"} onChange={() => setPaymentMethod("demo")} />
-                  <span>
-                    <strong>Demo — no real payment</strong>
-                    <small>Creates a demo order. Nothing is charged.</small>
-                  </span>
-                </label>
-                <label className={`payment-option ${paymentMethod === "stripe" ? "selected" : ""} ${stripeAvailable ? "" : "disabled"}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="stripe"
-                    disabled={!stripeAvailable}
-                    checked={paymentMethod === "stripe"}
-                    onChange={() => setPaymentMethod("stripe")}
-                  />
-                  <span>
-                    <strong>Card &amp; wallets via Stripe (TEST MODE)</strong>
-                    <small>
-                      {stripeAvailable
-                        ? "You'll pay on Stripe's secure page. Apple Pay / Google Pay appear there when your device supports them. Use test card 4242 4242 4242 4242."
-                        : "Not configured on this server yet."}
-                    </small>
-                  </span>
-                </label>
-              </div>
-              <p className="checkout-disclaimer">SHOES never sees or stores your card number or CVV.</p>
+              <h2>04. Payment</h2>
+              <p className="checkout-disclaimer">
+                Demo checkout only — card details stay in your browser on the next step and are never sent to SHOES.
+                {stripeAvailable ? " Stripe test mode is also available on the payment page." : ""}
+              </p>
             </section>
 
             {serverError && (
@@ -376,75 +316,26 @@ export default function CheckoutPage({ cart = [], config }) {
               </p>
             )}
 
-            <button type="submit" className="checkout-submit" disabled={placing || !ready || quote.loading}>
-              {placing
-                ? "Processing…"
-                : paymentMethod === "stripe"
-                  ? `Continue to Stripe (test) · ${cents(totals.totalCents)}`
-                  : `Place Demo Order · ${cents(totals.totalCents)}`}
+            <button
+              type="submit"
+              className="checkout-submit checkout-continue"
+              data-testid="checkout-continue"
+              disabled={!ready || quote.loading}
+            >
+              Continue to payment →
             </button>
           </form>
 
-          <aside className="checkout-summary" aria-label="Order summary">
-            <h2>Order Summary</h2>
-            {items.map((item) => (
-              <div className="checkout-item" key={`${item.id}-${item.size}-${item.color}`}>
-                <ProductImage src={item.image} alt={item.name} width="70" height="70" />
-                <div>
-                  <strong>{item.name}</strong>
-                  <small>
-                    EU {item.size}
-                    {item.color ? ` · ${item.color}` : ""} · Qty {item.quantity || 1}
-                  </small>
-                </div>
-                <span>{cents(toCents(item.price) * (Number(item.quantity) || 1))}</span>
-              </div>
-            ))}
-
-            <div className="promo-section">
-              <label htmlFor="checkout-promo">Promo code</label>
-              <div className="promo-input">
-                <input id="checkout-promo" value={promoInput} onChange={(e) => { setPromoInput(e.target.value); setPromoMessage(""); }} placeholder="SHOES10 or WELCOME15" autoComplete="off" />
-                <button type="button" onClick={applyPromo}>
-                  Apply
-                </button>
-              </div>
-              {promoMessage && <p className="promo-message" role="status">{promoMessage}</p>}
-            </div>
-
-            <div className="checkout-totals">
-              <div>
-                <span>Items</span>
-                <strong>{totals.itemCount}</strong>
-              </div>
-              <div>
-                <span>Subtotal</span>
-                <strong>{cents(totals.subtotalCents)}</strong>
-              </div>
-              <div>
-                <span>Discount{totals.promoCode ? ` (${totals.promoCode})` : ""}</span>
-                <strong>-{cents(totals.discountCents)}</strong>
-              </div>
-              <div>
-                <span>Shipping</span>
-                <strong>{totals.shippingCents === 0 ? "FREE" : cents(totals.shippingCents)}</strong>
-              </div>
-              <div className="checkout-grand-total">
-                <span>Total</span>
-                <strong data-testid="checkout-total">{cents(totals.totalCents)}</strong>
-              </div>
-            </div>
-
-            <p className={`checkout-disclaimer ${quote.error ? "error" : ""}`} role="status">
-              {quote.loading
-                ? "Checking prices with the server…"
-                : quote.error
-                  ? `Could not verify prices: ${quote.error}`
-                  : priceChanged
-                    ? "Prices were updated by the server — the total above is what you'll pay."
-                    : "✓ Prices and discount verified by the server."}
-            </p>
-          </aside>
+          <OrderSummary
+            items={items}
+            totals={totals}
+            quote={quote}
+            promoInput={promoInput}
+            setPromoInput={setPromoInput}
+            promoMessage={promoMessage}
+            onApplyPromo={applyPromo}
+            priceChanged={priceChanged}
+          />
         </div>
       </div>
     </main>

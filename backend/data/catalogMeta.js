@@ -38,6 +38,7 @@ function demoProduct({
   customizable = false,
   imageSlug,
   slug: slugOverride,
+  badge,
 }) {
   const slug = slugOverride || slugify(name, brand);
   const palette = colors || [color];
@@ -74,6 +75,7 @@ function demoProduct({
     rating,
     stock,
     customizable,
+    ...(badge ? { badge } : {}),
   };
   return { ...base, ...enrichProductGallery(base) };
 }

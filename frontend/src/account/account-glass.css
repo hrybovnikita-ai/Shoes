@@ -1,0 +1,1089 @@
+/* My Account — liquid glass / iOS-style (SHOES black + lime) */
+
+.account-page {
+  --glass-blur: blur(28px) saturate(165%);
+  --glass-radius: 26px;
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-border-bright: rgba(255, 255, 255, 0.18);
+  --glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+  --glass-lime-glow: 0 0 0 1px rgba(183, 255, 53, 0.08), 0 0 32px rgba(183, 255, 53, 0.06);
+  background:
+    radial-gradient(ellipse 120% 80% at 50% -20%, rgba(183, 255, 53, 0.07), transparent 55%),
+    radial-gradient(circle at 100% 40%, rgba(183, 255, 53, 0.04), transparent 45%),
+    #0a0a0a;
+}
+
+/* —— Top: title, tabs, profile, orders —— */
+
+.account-glass-top {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 2.8vw, 26px);
+  padding: 4px 0 10px;
+}
+
+.account-glass-top::before {
+  content: "";
+  position: absolute;
+  inset: -32px -16px 40%;
+  background: radial-gradient(ellipse 85% 100% at 50% -10%, rgba(183, 255, 53, 0.11), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(10px);
+}
+
+.account-glass-top > * {
+  position: relative;
+  z-index: 1;
+}
+
+.account-glass-top .account-heading {
+  margin-bottom: 0;
+  padding: 4px 2px 2px;
+}
+
+.account-glass-top .account-eyebrow {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: rgba(183, 255, 53, 0.95);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(183, 255, 53, 0.08);
+  border: 1px solid rgba(183, 255, 53, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.account-glass-top .account-heading h1 {
+  margin: 14px 0 0;
+  font-size: clamp(2.25rem, 5.5vw, 3.35rem);
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-shadow: 0 0 40px rgba(183, 255, 53, 0.12);
+}
+
+.account-glass-top .account-heading h1 span {
+  color: #b7ff35;
+  filter: drop-shadow(0 0 20px rgba(183, 255, 53, 0.35));
+}
+
+.account-glass-top .account-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 0;
+  padding: 7px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: var(--glass-inner), 0 12px 36px rgba(0, 0, 0, 0.28);
+}
+
+.account-glass-top .account-tabs a {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 11px 16px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  color: rgba(255, 255, 255, 0.72);
+  background: transparent;
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.22s ease,
+    transform 0.15s ease;
+}
+
+.account-glass-top .account-tabs a:hover {
+  color: #f2f2f2;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.account-glass-top .account-tabs a:focus-visible {
+  outline: 2px solid #b7ff35;
+  outline-offset: 2px;
+}
+
+.account-glass-top .account-tabs a.is-active {
+  color: #0e0e0e;
+  background: linear-gradient(180deg, #ccff5a 0%, #b7ff35 55%, #a4eb22 100%);
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 6px 20px rgba(183, 255, 53, 0.28);
+}
+
+.account-glass-top .account-profile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: clamp(16px, 3vw, 24px);
+  margin-bottom: 0;
+  padding: clamp(22px, 3.2vw, 30px);
+  border-radius: var(--glass-radius);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 42%, rgba(0, 0, 0, 0.14) 100%);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-inner), var(--glass-lime-glow);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.account-glass-top .account-profile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(90% 70% at 0% 0%, rgba(183, 255, 53, 0.14), transparent 58%);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.account-glass-top .account-profile > * {
+  position: relative;
+  z-index: 1;
+}
+
+.account-glass-top .account-avatar {
+  width: 80px;
+  height: 80px;
+  border: 3px solid rgba(183, 255, 53, 0.85);
+  box-shadow:
+    0 0 0 4px rgba(183, 255, 53, 0.12),
+    0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.account-glass-top .account-initial {
+  background: linear-gradient(145deg, #d4ff66, #b7ff35);
+  color: #0a0a0a;
+}
+
+.account-glass-top .account-profile h2 {
+  margin: 0 0 6px;
+  font-size: clamp(1.2rem, 2.5vw, 1.45rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.account-glass-top .account-profile p {
+  margin: 0 0 10px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.92rem;
+}
+
+.account-glass-top .account-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(183, 255, 53, 0.08);
+  border: 1px solid rgba(183, 255, 53, 0.2);
+  color: #b7ff35;
+}
+
+.account-glass-top .account-stats {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.account-glass-top .account-stats div {
+  min-width: 82px;
+  padding: 12px 16px;
+  text-align: center;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.account-glass-top .account-stats div:hover {
+  border-color: rgba(183, 255, 53, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 24px rgba(183, 255, 53, 0.08);
+}
+
+.account-glass-top .account-stats strong {
+  font-size: 1.35rem;
+  color: #b7ff35;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.account-glass-top .account-stats span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.account-glass-top #orders.account-panel {
+  position: relative;
+  margin-top: 0;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 38%, rgba(0, 0, 0, 0.12) 100%);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  padding: clamp(22px, 3.2vw, 32px);
+  box-shadow: var(--glass-shadow), var(--glass-inner);
+  isolation: isolate;
+  overflow: hidden;
+  transition: border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.account-glass-top #orders.account-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120% 80% at 100% -20%, rgba(183, 255, 53, 0.1), transparent 55%);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.account-glass-top #orders.account-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.account-glass-top #orders.account-panel:hover {
+  border-color: var(--glass-border-bright);
+  box-shadow: var(--glass-shadow), var(--glass-inner), var(--glass-lime-glow);
+}
+
+.account-glass-top #orders .panel-head h2,
+.account-glass-top .account-panel h2 {
+  margin: 0 0 6px;
+  font-size: clamp(1.25rem, 2.2vw, 1.45rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.account-glass-top #orders .panel-head h2::after {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 3px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b7ff35, rgba(183, 255, 53, 0.15));
+}
+
+.account-glass-top #orders .panel-head .account-secondary {
+  margin-top: 0;
+  min-height: 42px;
+}
+
+.account-glass-top .account-orders {
+  gap: 16px;
+  margin: 22px 0 8px;
+}
+
+.account-glass-top .account-order-card {
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.22));
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 28px rgba(0, 0, 0, 0.25);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+}
+
+.account-glass-top .account-order-card:hover {
+  border-color: rgba(183, 255, 53, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 36px rgba(0, 0, 0, 0.32), 0 0 28px rgba(183, 255, 53, 0.06);
+}
+
+.account-glass-top .account-order-status {
+  border-radius: 999px;
+  background: rgba(183, 255, 53, 0.08);
+  border: 1px solid rgba(183, 255, 53, 0.35);
+  padding: 7px 12px;
+}
+
+.account-glass-top .account-placeholder.empty-state {
+  margin: 20px 0 8px;
+  padding: clamp(28px, 5vw, 40px) clamp(20px, 4vw, 32px);
+  border-radius: 24px;
+  text-align: center;
+  border: 1px dashed rgba(183, 255, 53, 0.32);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(183, 255, 53, 0.1), transparent 65%),
+    rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.account-glass-top .account-placeholder.empty-state strong {
+  display: block;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+}
+
+.account-glass-top .account-placeholder .empty-icon {
+  font-size: 2.5rem;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 0 16px rgba(183, 255, 53, 0.35));
+}
+
+.account-glass-top .claim-form {
+  margin-top: 22px;
+  padding: 20px;
+  border-radius: 22px;
+  border: 1px solid rgba(183, 255, 53, 0.2);
+  background: linear-gradient(155deg, rgba(183, 255, 53, 0.06), rgba(0, 0, 0, 0.28));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border-top: none;
+  gap: 12px;
+}
+
+.account-glass-top .claim-form h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.account-glass-top .claim-form label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.account-glass-top .claim-form input {
+  width: 100%;
+  border-radius: 16px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.account-glass-top .claim-form input::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.account-glass-top .claim-form input:focus {
+  outline: none;
+  border-color: rgba(183, 255, 53, 0.55);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(183, 255, 53, 0.14);
+}
+
+.account-glass-top .account-error {
+  border-radius: 16px;
+  padding: 14px 16px;
+  background: rgba(255, 80, 80, 0.1);
+  border: 1px solid rgba(255, 120, 120, 0.28);
+  backdrop-filter: blur(8px);
+}
+
+/* Top + lower shared controls */
+.account-page :is(.account-glass-top, .account-glass-stack) .account-primary {
+  margin-top: 20px;
+  border-radius: 999px;
+  padding: 14px 22px;
+  font-weight: 800;
+  background: linear-gradient(180deg, #c8ff55 0%, #b7ff35 45%, #a8ef28 100%);
+  color: #0d0d0d;
+  box-shadow: 0 8px 24px rgba(183, 255, 53, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.18s ease, box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.account-page :is(.account-glass-top, .account-glass-stack) .account-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 32px rgba(183, 255, 53, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  filter: brightness(1.03);
+}
+
+.account-page :is(.account-glass-top, .account-glass-stack) .account-secondary {
+  border-radius: 999px;
+  padding: 12px 18px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
+}
+
+.account-page :is(.account-glass-top, .account-glass-stack) .account-secondary:hover:not(:disabled) {
+  background: rgba(183, 255, 53, 0.1);
+  border-color: rgba(183, 255, 53, 0.35);
+  transform: translateY(-1px);
+}
+
+.account-page :is(.account-glass-top, .account-glass-stack) .account-secondary:focus-visible {
+  outline: 2px solid #b7ff35;
+  outline-offset: 3px;
+}
+
+.account-page :is(.account-glass-top, .account-glass-stack) .account-note {
+  color: rgba(255, 255, 255, 0.58);
+  line-height: 1.55;
+}
+
+.account-glass-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 3vw, 28px);
+  margin-top: 12px;
+  padding: 4px 0 8px;
+}
+
+.account-glass-stack::before {
+  content: "";
+  position: absolute;
+  inset: -24px -12px auto;
+  height: min(420px, 55vh);
+  background: radial-gradient(ellipse 70% 100% at 50% 0%, rgba(183, 255, 53, 0.09), transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(8px);
+}
+
+.account-glass-stack > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Primary section cards */
+.account-page .account-glass-stack .account-panel,
+.account-page .account-glass-stack .commerce-panel.account-panel {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 38%, rgba(0, 0, 0, 0.12) 100%);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  padding: clamp(22px, 3.2vw, 32px);
+  box-shadow: var(--glass-shadow), var(--glass-inner);
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    border-color 0.28s ease,
+    box-shadow 0.28s ease,
+    transform 0.28s ease;
+}
+
+.account-page .account-glass-stack .account-panel::before,
+.account-page .account-glass-stack .commerce-panel.account-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120% 80% at 50% -30%, rgba(183, 255, 53, 0.12), transparent 55%);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.account-page .account-glass-stack .account-panel > *,
+.account-page .account-glass-stack .commerce-panel.account-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.account-page .account-glass-stack .account-panel:hover,
+.account-page .account-glass-stack .commerce-panel.account-panel:hover {
+  border-color: var(--glass-border-bright);
+  box-shadow: var(--glass-shadow), var(--glass-inner), var(--glass-lime-glow);
+}
+
+.account-page .account-glass-stack .account-panel h2,
+.account-page .account-glass-stack .commerce-panel h2 {
+  margin: 0 0 6px;
+  font-size: clamp(1.25rem, 2.2vw, 1.45rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.account-page .account-glass-stack .account-panel h2::after,
+.account-page .account-glass-stack .commerce-panel h2::after {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 3px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b7ff35, rgba(183, 255, 53, 0.15));
+}
+
+.account-page .account-glass-stack .panel-head {
+  margin-bottom: 6px;
+  align-items: flex-end;
+}
+
+.account-page .account-glass-stack .panel-head h2::after {
+  margin-top: 10px;
+}
+
+/* Subsections — fit & price watch */
+.account-page .account-glass-stack #smart-preferences h3 {
+  margin: 22px 0 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(183, 255, 53, 0.92);
+}
+
+.account-page .account-glass-stack #smart-preferences h3:first-of-type {
+  margin-top: 8px;
+}
+
+.account-page .account-glass-stack #smart-preferences ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.account-page .account-glass-stack #smart-preferences > ul > li,
+.account-page .account-glass-stack .commerce-list li {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  transition: background 0.22s ease, border-color 0.22s ease;
+}
+
+.account-page .account-glass-stack #smart-preferences > ul > li:hover,
+.account-page .account-glass-stack .commerce-list li:hover {
+  background: rgba(183, 255, 53, 0.06);
+  border-color: rgba(183, 255, 53, 0.22);
+}
+
+.account-page .account-glass-stack .commerce-list {
+  gap: 0;
+}
+
+.account-page .account-glass-stack .commerce-list li {
+  border-bottom: none;
+  flex-wrap: wrap;
+}
+
+.account-page .account-glass-stack .commerce-list a {
+  color: #e8e8e8;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.account-page .account-glass-stack .commerce-list a:hover {
+  color: #b7ff35;
+}
+
+.account-page .account-glass-stack .commerce-list button {
+  border-radius: 999px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.account-page .account-glass-stack .commerce-list button:hover:not(:disabled) {
+  background: rgba(183, 255, 53, 0.14);
+  border-color: rgba(183, 255, 53, 0.35);
+}
+
+.account-page .account-glass-stack .commerce-skeleton {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Custom designs grid */
+.account-page .account-glass-stack .designs-grid {
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.account-page .account-glass-stack .design-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.2));
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px rgba(0, 0, 0, 0.28);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.account-page .account-glass-stack .design-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(183, 255, 53, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 18px 40px rgba(0, 0, 0, 0.35), 0 0 24px rgba(183, 255, 53, 0.08);
+}
+
+.account-page .account-glass-stack .design-card strong {
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+}
+
+/* Favorites */
+.account-page .account-glass-stack .favorites-grid {
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.account-page .account-glass-stack .favorite-card {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.18));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 36px rgba(0, 0, 0, 0.32);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.account-page .account-glass-stack .favorite-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(183, 255, 53, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 20px 44px rgba(0, 0, 0, 0.38), 0 0 28px rgba(183, 255, 53, 0.07);
+}
+
+.account-page .account-glass-stack .favorite-card img {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.account-page .account-glass-stack .favorite-card > div {
+  padding: 14px 16px 8px;
+}
+
+.account-page .account-glass-stack .favorite-card span {
+  color: #b7ff35;
+  font-weight: 750;
+}
+
+.account-page .account-glass-stack .favorite-actions {
+  padding: 0 14px 14px !important;
+  gap: 10px;
+}
+
+/* Two-column profile / security / preferences */
+.account-page .account-glass-stack .account-grid {
+  gap: clamp(18px, 2.5vw, 24px);
+  align-items: stretch;
+}
+
+.account-page .account-glass-stack .account-grid .account-panel {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.account-page .account-glass-stack .account-detail {
+  padding: 14px 16px;
+  margin: 0 0 8px;
+  border: none;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  font-size: 0.9rem;
+  align-items: center;
+}
+
+.account-page .account-glass-stack .account-detail span {
+  color: rgba(255, 255, 255, 0.55);
+  font-weight: 600;
+}
+
+.account-page .account-glass-stack .account-detail strong {
+  color: #f3f3f3;
+  font-weight: 700;
+  max-width: 58%;
+}
+
+.account-page .account-glass-stack .account-panel label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  margin: 16px 0 8px;
+}
+
+.account-page .account-glass-stack .account-panel input {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.account-page .account-glass-stack .account-panel input:focus {
+  border-color: rgba(183, 255, 53, 0.55);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(183, 255, 53, 0.15);
+}
+
+.account-page .account-glass-stack .account-panel input[readonly] {
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.65);
+}
+
+/* Link accounts — nested glass tray */
+.account-page .account-glass-stack .link-accounts {
+  margin-top: 20px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid rgba(183, 255, 53, 0.18);
+  background: linear-gradient(145deg, rgba(183, 255, 53, 0.06), rgba(0, 0, 0, 0.25));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border-top: none;
+  gap: 12px;
+}
+
+.account-page .account-glass-stack .link-accounts h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.account-page .account-glass-stack .link-accounts input {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 13px 15px;
+}
+
+.account-page .account-glass-stack .link-accounts input:focus {
+  border-color: rgba(183, 255, 53, 0.5);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(183, 255, 53, 0.14);
+}
+
+.account-page .account-glass-stack .account-note {
+  color: rgba(255, 255, 255, 0.58);
+  line-height: 1.55;
+  margin-top: 12px;
+}
+
+.account-page :is(.account-glass-top, .account-glass-stack) .account-secondary.danger {
+  border-color: rgba(255, 107, 107, 0.35);
+  background: rgba(255, 80, 80, 0.08);
+}
+
+.account-page .account-glass-stack .account-danger {
+  border-radius: 999px;
+  padding: 14px 20px;
+  margin-top: auto;
+  background: rgba(255, 80, 80, 0.08);
+  border: 1px solid rgba(255, 107, 107, 0.4);
+  backdrop-filter: blur(10px);
+  font-weight: 800;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.account-page .account-glass-stack .account-danger:hover {
+  background: rgba(255, 80, 80, 0.14);
+  transform: translateY(-1px);
+}
+
+.account-page .account-glass-stack .account-placeholder.empty-state {
+  margin-top: 16px;
+  padding: clamp(24px, 4vw, 32px);
+  border-radius: 22px;
+  border: 1px dashed rgba(183, 255, 53, 0.28);
+  background: rgba(0, 0, 0, 0.2);
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.account-page .account-glass-stack .account-placeholder .empty-icon {
+  font-size: 2rem;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 0 12px rgba(183, 255, 53, 0.25));
+}
+
+.account-page .account-glass-stack .form-error {
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: rgba(255, 90, 90, 0.12);
+  border: 1px solid rgba(255, 120, 120, 0.25);
+}
+
+/* Live support FAB on account — premium glass pill */
+.app:has(.account-page) .support-fab {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(10, 10, 10, 0.55));
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 16px 48px rgba(0, 0, 0, 0.45),
+    0 0 32px rgba(183, 255, 53, 0.1);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  padding: 14px 20px;
+  transition: transform 0.22s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.app:has(.account-page) .support-fab:hover,
+.app:has(.account-page) .support-fab:focus-visible {
+  border-color: rgba(183, 255, 53, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 20px 56px rgba(0, 0, 0, 0.5),
+    0 0 40px rgba(183, 255, 53, 0.18);
+  transform: translateY(-2px);
+}
+
+.app:has(.account-page) .support-panel {
+  background: linear-gradient(165deg, rgba(24, 26, 25, 0.82), rgba(8, 8, 8, 0.88));
+  backdrop-filter: blur(32px) saturate(175%);
+  -webkit-backdrop-filter: blur(32px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 28px 80px rgba(0, 0, 0, 0.55);
+}
+
+/* Light theme — readable glass */
+:root[data-theme="light"] .account-page {
+  background:
+    radial-gradient(ellipse 120% 80% at 50% -20%, rgba(120, 180, 40, 0.12), transparent 55%),
+    #f2f3f6;
+  color: #121212;
+}
+
+:root[data-theme="light"] .account-page .account-glass-top .account-eyebrow {
+  color: #3d5c12;
+  background: rgba(120, 180, 40, 0.14);
+  border-color: rgba(90, 140, 30, 0.25);
+}
+
+:root[data-theme="light"] .account-page .account-glass-top .account-tabs {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme="light"] .account-page .account-glass-top .account-tabs a {
+  color: #555;
+}
+
+:root[data-theme="light"] .account-page .account-glass-top .account-tabs a.is-active {
+  color: #0e0e0e;
+}
+
+:root[data-theme="light"] .account-page .account-glass-top .account-profile {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.94), rgba(248, 249, 252, 0.82));
+  color: #141414;
+}
+
+:root[data-theme="light"] .account-page .account-glass-top .account-profile p {
+  color: #555;
+}
+
+:root[data-theme="light"] .account-page .account-glass-top .account-stats div {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme="light"] .account-page .account-glass-top .account-stats span {
+  color: #666;
+}
+
+:root[data-theme="light"] .account-page .account-glass-top #orders.account-panel {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.72));
+  color: #141414;
+}
+
+:root[data-theme="light"] .account-page .account-glass-top .account-order-card {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.96), rgba(245, 247, 250, 0.9));
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme="light"] .account-page .account-glass-top .claim-form {
+  background: linear-gradient(145deg, rgba(160, 220, 60, 0.12), rgba(255, 255, 255, 0.65));
+  border-color: rgba(100, 160, 40, 0.22);
+}
+
+:root[data-theme="light"] .account-page .account-glass-top .claim-form input {
+  background: rgba(255, 255, 255, 0.95);
+  color: #111;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme="light"] .account-page :is(.account-glass-top, .account-glass-stack) .account-note {
+  color: #555;
+}
+
+:root[data-theme="light"] .account-page .account-glass-stack {
+  --glass-border: rgba(0, 0, 0, 0.09);
+  --glass-border-bright: rgba(0, 0, 0, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.65);
+  --glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.04);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+}
+
+:root[data-theme="light"] .account-page .account-glass-stack .account-panel,
+:root[data-theme="light"] .account-page .account-glass-stack .commerce-panel.account-panel {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.72));
+  color: #141414;
+}
+
+:root[data-theme="light"] .account-page .account-glass-stack .account-panel::before,
+:root[data-theme="light"] .account-page .account-glass-stack .commerce-panel.account-panel::before {
+  background: radial-gradient(120% 80% at 50% -30%, rgba(140, 200, 50, 0.14), transparent 55%);
+}
+
+:root[data-theme="light"] .account-page .account-glass-stack .account-detail {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.07);
+}
+
+:root[data-theme="light"] .account-page .account-glass-stack .account-detail span {
+  color: #666;
+}
+
+:root[data-theme="light"] .account-page .account-glass-stack .account-detail strong {
+  color: #111;
+}
+
+:root[data-theme="light"] .account-page .account-glass-stack .account-panel input,
+:root[data-theme="light"] .account-page .account-glass-stack .link-accounts input {
+  background: rgba(255, 255, 255, 0.9);
+  color: #111;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme="light"] .account-page .account-glass-stack #smart-preferences > ul > li,
+:root[data-theme="light"] .account-page .account-glass-stack .commerce-list li {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme="light"] .account-page .account-glass-stack .design-card,
+:root[data-theme="light"] .account-page .account-glass-stack .favorite-card {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.95), rgba(245, 247, 250, 0.85));
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+}
+
+:root[data-theme="light"] .account-page .account-glass-stack .account-secondary {
+  background: rgba(255, 255, 255, 0.85);
+  color: #111;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme="light"] .account-page .account-glass-stack .link-accounts {
+  background: linear-gradient(145deg, rgba(160, 220, 60, 0.12), rgba(255, 255, 255, 0.6));
+  border-color: rgba(100, 160, 40, 0.25);
+}
+
+:root[data-theme="light"] .account-page .account-glass-stack .account-note {
+  color: #555;
+}
+
+:root[data-theme="light"] .app:has(.account-page) .support-fab {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(240, 242, 246, 0.88));
+  color: #111;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+@media (max-width: 700px) {
+  .account-glass-top .account-stats {
+    margin-left: 0;
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .account-glass-top .account-stats div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .account-glass-top .account-profile {
+    padding: 20px 18px;
+  }
+
+  .account-page .account-glass-stack .account-panel,
+  .account-page .account-glass-stack .commerce-panel.account-panel {
+    padding: 20px 18px;
+    border-radius: 22px;
+  }
+
+  .account-page .account-glass-stack .account-detail strong {
+    max-width: 52%;
+    font-size: 0.85rem;
+  }
+
+  .app:has(.account-page) .support-fab {
+    right: 14px;
+    bottom: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-glass-top .account-tabs a,
+  .account-glass-top .account-order-card,
+  .account-page .account-glass-stack .account-panel,
+  .account-page .account-glass-stack .design-card,
+  .account-page .account-glass-stack .favorite-card,
+  .account-page :is(.account-glass-top, .account-glass-stack) .account-primary,
+  .account-page :is(.account-glass-top, .account-glass-stack) .account-secondary,
+  .app:has(.account-page) .support-fab {
+    transition: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .account-glass-top .account-profile,
+  .account-glass-top #orders.account-panel,
+  .account-glass-top .account-tabs,
+  .account-page .account-glass-stack .account-panel,
+  .account-page .account-glass-stack .commerce-panel.account-panel {
+    background: rgba(22, 22, 22, 0.96);
+  }
+
+  :root[data-theme="light"] .account-glass-top .account-profile,
+  :root[data-theme="light"] .account-glass-top #orders.account-panel,
+  :root[data-theme="light"] .account-page .account-glass-stack .account-panel,
+  :root[data-theme="light"] .account-page .account-glass-stack .commerce-panel.account-panel {
+    background: rgba(255, 255, 255, 0.98);
+  }
+}

@@ -670,7 +670,7 @@ export default function AuthPage({ mode = "login" }) {
   const location = useLocation();
   const { user, ready } = useAuth();
   const legacy = new URLSearchParams(location.search).get("method") === "firebase";
-  const destination = destinationFrom(location);
+  const destination = clerkEnabled && !legacy ? "/account" : destinationFrom(location);
   useDocumentMeta({ title: mode === "register" ? "Create account" : "Sign in", noindex: true });
 
   useEffect(() => {
@@ -729,3 +729,4 @@ export default function AuthPage({ mode = "login" }) {
     </main>
   );
 }
+
