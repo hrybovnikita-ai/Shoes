@@ -57,11 +57,18 @@ router.get('/admin/inventory',read,...requireAdmin,wrap(async(req,res)=>{
  FROM shoes_products p ORDER BY p.id LIMIT 1000`)).rows;
  res.json({success:true,products});
 }));
-router.put('/admin/inventory/:id',write,...requireAdmin,wrap(async(req,res)=>res.json({success:true,variant:await inventory.setVariant(id(req.params.id),req.body||{})})));
+router.put('/admin/inventory/:id',write,...requireAdmin,wrap(async(req,res)=>{
+ const variant=await inventory.setVariant(id(req.params.id),req.body||{});
+ await require('../cache/service').invalidateProducts();
+ await require('../cache/service').invalidateRecommendations();
+ res.json({success:true,variant});
+}));
 router.put('/admin/products/:id/price',write,...requireAdmin,wrap(async(req,res)=>{
  const price=number(req.body?.price,0.01,99999999,'price'),expected=number(req.body?.expectedPrice,0,99999999,'previous price');
  const result=await pool.query('UPDATE shoes_products SET old_price=CASE WHEN price>$2 THEN price ELSE old_price END,price=$2 WHERE id=$1 AND price=$3 RETURNING id',[id(req.params.id),price,expected]);
  if(!result.rowCount) throw new CommerceError('Price changed or product missing; reload',409);
+ await require('../cache/service').invalidateProducts();
+ await require('../cache/service').invalidateRecommendations();
  res.json({success:true});
 }));
 router.put('/admin/size-charts/:brand',write,...requireAdmin,wrap(async(req,res)=>{

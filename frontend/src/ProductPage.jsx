@@ -147,7 +147,7 @@ function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorit
   if (!product) {
     if (loading) {
       return (
-        <main className="shoe-product-page shoe-product-page--vertical" id="main-content">
+        <main className="shoe-product-page shoe-product-page--vertical container" id="main-content">
           <div className="shoe-product-single shoe-product-skeleton">
             <div className="skeleton skeleton-photo tall shoe-skeleton-gallery" />
             <LinesSkeleton lines={6} />
@@ -230,7 +230,7 @@ function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorit
   };
 
   return (
-    <main className="shoe-product-page shoe-product-page--vertical" id="main-content">
+    <main className="shoe-product-page shoe-product-page--vertical container" id="main-content">
       <nav className="shoe-breadcrumb" aria-label="Breadcrumb">
         <button type="button" onClick={() => navigate("/")}>
           Home

@@ -1,24 +1,38 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
+import { OPEN_SUPPORT_EVENT } from "./openLiveSupport";
 import useLiveSupport from "./useLiveSupport";
 import "./support.css";
 
 export default function LiveSupportWidget() {
   const { user, getToken } = useAuth();
   const support = useLiveSupport({ user, getToken });
+  const supportRef = useRef(support);
+  useEffect(() => {
+    supportRef.current = support;
+  });
   const [draft, setDraft] = useState("");
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
 
-  async function openChat() {
-    support.setOpen(true);
-    if (!support.thread) {
-      if (user) await support.ensureThread();
+  const openChat = useCallback(async () => {
+    const s = supportRef.current;
+    s.setOpen(true);
+    if (!s.thread) {
+      if (user) await s.ensureThread();
     } else {
-      await support.refreshMessages();
+      await s.refreshMessages();
     }
-  }
+  }, [user]);
+
+  useEffect(() => {
+    const onOpen = () => {
+      void openChat();
+    };
+    window.addEventListener(OPEN_SUPPORT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SUPPORT_EVENT, onOpen);
+  }, [openChat]);
 
   async function startGuest() {
     await support.ensureThread({ guestName, guestEmail });

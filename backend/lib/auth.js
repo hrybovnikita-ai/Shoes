@@ -143,6 +143,12 @@ async function verifyToken(token) {
       throw new AuthError("Invalid or expired Clerk session");
     }
     if (!payload?.sub) throw new AuthError("Invalid or expired Clerk session");
+    const now = Math.floor(Date.now() / 1000);
+    if (typeof payload.exp === "number" && payload.exp <= now) throw new AuthError("Invalid or expired Clerk session");
+    if (typeof payload.nbf === "number" && payload.nbf > now + 60) throw new AuthError("Invalid or expired Clerk session");
+    if (payload.iss && process.env.CLERK_JWT_ISSUER && payload.iss !== process.env.CLERK_JWT_ISSUER) {
+      throw new AuthError("Invalid or expired Clerk session");
+    }
     let profile = { email: null, emailVerified: false, name: null, picture: null };
     try {
       profile = await clerkProfile(payload.sub);

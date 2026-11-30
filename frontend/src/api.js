@@ -20,6 +20,12 @@ function authHeaders(token) {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+function csrfHeader() {
+  if (typeof document === "undefined") return {};
+  const match = document.cookie.match(/(?:^|; )shoes_csrf=([^;]+)/);
+  return match ? { "x-shoes-csrf": decodeURIComponent(match[1]) } : {};
+}
+
 // ========================================
 // UNIVERSAL API REQUEST
 // ========================================
@@ -38,6 +44,7 @@ async function request(path, { token, headers, signal, ...options } = {}) {
         "x-shoes-session": getAnalyticsSession(),
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...authHeaders(token),
+        ...csrfHeader(),
         ...headers,
       },
     });
@@ -288,7 +295,15 @@ export const shoesAPI = {
     });
   },
 
-  trackAnalytics: (event) => request('/events/analytics', {method:'POST',body:json(event)}),
+  trackAnalytics: (event) => {
+    try {
+      return Promise.resolve(
+        request("/events/analytics", { method: "POST", body: json(event) }),
+      ).catch(() => ({ success: false, recorded: false }));
+    } catch {
+      return Promise.resolve({ success: false, recorded: false });
+    }
+  },
   getSalesAnalytics: (filters,token,opts={}) => request(`/admin/analytics?${new URLSearchParams(filters)}`,{token,...opts}),
   exportSalesAnalytics: async (filters,token) => {
     const response = await fetch(`${API_URL}/admin/analytics/export?${new URLSearchParams(filters)}`,{headers:authHeaders(token)});

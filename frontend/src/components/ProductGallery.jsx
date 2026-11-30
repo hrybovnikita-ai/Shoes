@@ -14,6 +14,28 @@ import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/thumbnails.css";
 import "yet-another-react-lightbox/plugins/counter.css";
 import ProductImage from "./ProductImage";
+import { productImageSrc } from "../lib/format";
+import { galleryDisplaySrc } from "../lib/heroImage";
+
+function GallerySlideImage({ slide, productName, priority }) {
+  const [fallback, setFallback] = useState(false);
+  const src = fallback ? productImageSrc(slide.url) : galleryDisplaySrc(slide.url);
+  return (
+    <img
+      className="product-image-el shoe-gallery-product-img"
+      src={src}
+      alt={`${productName} — ${slide.label}`}
+      width={1200}
+      height={900}
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+      fetchPriority={priority ? "high" : undefined}
+      onError={() => {
+        if (!fallback) setFallback(true);
+      }}
+    />
+  );
+}
 
 export default function ProductGallery({ slides = [], productName, badge, discount, limitation }) {
   const [index, setIndex] = useState(0);
@@ -23,7 +45,12 @@ export default function ProductGallery({ slides = [], productName, badge, discou
 
   const items = useMemo(() => slides.filter((s) => s?.url), [slides]);
   const lightboxSlides = useMemo(
-    () => items.map((s) => ({ src: s.url, alt: `${productName} — ${s.label}`, title: s.label })),
+    () =>
+      items.map((s) => ({
+        src: galleryDisplaySrc(s.url),
+        alt: `${productName} — ${s.label}`,
+        title: s.label,
+      })),
     [items, productName]
   );
   const galleryKey = items.map((i) => i.url).join("|");
@@ -81,15 +108,7 @@ export default function ProductGallery({ slides = [], productName, badge, discou
                   aria-label={`View ${slide.label} fullscreen`}
                 >
                   <div className="swiper-zoom-container">
-                    <ProductImage
-                      src={slide.url}
-                      alt={`${productName} — ${slide.label}`}
-                      sizes="(max-width: 768px) 100vw, min(920px, 92vw)"
-                      width="900"
-                      height="900"
-                      loading={i === 0 ? "eager" : "lazy"}
-                      fetchPriority={i === 0 ? "high" : undefined}
-                    />
+                    <GallerySlideImage key={slide.url} slide={slide} productName={productName} priority={i === 0} />
                   </div>
                 </button>
               </SwiperSlide>

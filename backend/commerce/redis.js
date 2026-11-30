@@ -2,7 +2,38 @@
 const Redis = require("ioredis");
 
 let client;
-const metrics = { hits: 0, misses: 0 };
+const metrics = { hits: 0, misses: 0, memoryHits: 0 };
+const memory = new Map();
+const MEMORY_MAX = 400;
+
+function memoryGet(key) {
+  const row = memory.get(key);
+  if (!row) return null;
+  if (row.exp <= Date.now()) {
+    memory.delete(key);
+    return null;
+  }
+  return row.value;
+}
+
+function memorySet(key, value, ttl) {
+  if (memory.size >= MEMORY_MAX) {
+    const oldest = memory.keys().next().value;
+    if (oldest) memory.delete(oldest);
+  }
+  memory.set(key, { value, exp: Date.now() + ttl * 1000 });
+}
+
+function memoryInvalidate(prefix) {
+  let n = 0;
+  for (const key of memory.keys()) {
+    if (key.startsWith(prefix)) {
+      memory.delete(key);
+      n += 1;
+    }
+  }
+  return n;
+}
 
 function redis() {
   if (!process.env.REDIS_URL) return null;
@@ -28,6 +59,8 @@ function cacheMetrics() {
     misses: metrics.misses,
     redisConfigured: Boolean(process.env.REDIS_URL),
     redisConnected: r?.status === "ready",
+    memoryEntries: memory.size,
+    memoryHits: metrics.memoryHits,
   };
 }
 
@@ -44,8 +77,15 @@ async function cache(key, ttl, load, namespace = "default") {
       /* PostgreSQL remains authoritative */
     }
   }
+  const mem = memoryGet(key);
+  if (mem) {
+    metrics.hits += 1;
+    metrics.memoryHits += 1;
+    return mem;
+  }
   metrics.misses += 1;
   const value = await load();
+  memorySet(key, value, ttl);
   if (r?.status === "ready") {
     await r.set(key, JSON.stringify(value), "EX", ttl).catch(() => {});
   }
@@ -54,7 +94,8 @@ async function cache(key, ttl, load, namespace = "default") {
 
 async function invalidatePrefix(prefix) {
   const r = redis();
-  if (!r || r.status !== "ready" || !prefix) return 0;
+  const local = memoryInvalidate(prefix);
+  if (!r || r.status !== "ready" || !prefix) return local;
   let cursor = "0";
   let removed = 0;
   do {

@@ -1,5 +1,26 @@
 import { money, stockInfo } from "../lib/format";
 import ProductImage from "./ProductImage";
+import "./product-card-chrome.css";
+
+function StarIcon({ filled }) {
+  return (
+    <svg className="star-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {filled ? (
+        <path
+          fill="currentColor"
+          d="M12 2.5l2.84 5.76 6.35.92-4.59 4.48 1.08 6.32L12 17.77l-5.68 2.98 1.08-6.32-4.59-4.48 6.35-.92L12 2.5z"
+        />
+      ) : (
+        <path
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          d="M12 3.2l2.35 4.77 5.26.77-3.81 3.72.9 5.24L12 15.6l-4.7 2.7.9-5.24-3.81-3.72 5.26-.77L12 3.2z"
+        />
+      )}
+    </svg>
+  );
+}
 
 export default function ProductCard({ product, favorite, onFavorite, onOpen, onQuickView }) {
   const stock = stockInfo(product.fromApi ? product.stock : null);
@@ -26,16 +47,22 @@ export default function ProductCard({ product, favorite, onFavorite, onOpen, onQ
             height="600"
           />
         </a>
-        <span className="tag">{product.badge || "FEATURED"}</span>
-        {discount > 0 && <span className="tag tag-sale">-{discount}%</span>}
+        <div className="product-card-tags">
+          <span className="tag">{product.badge || "FEATURED"}</span>
+          {discount > 0 && <span className="tag tag-sale">-{discount}%</span>}
+        </div>
         <button
           type="button"
-          className={`favorite ${favorite ? "active" : ""}`}
-          onClick={() => onFavorite(product.id)}
+          className={`favorite-star ${favorite ? "active" : ""}`}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onFavorite(product.id);
+          }}
           aria-pressed={favorite}
           aria-label={favorite ? `Remove ${product.name} from favorites` : `Add ${product.name} to favorites`}
         >
-          {favorite ? "♥" : "♡"}
+          <StarIcon filled={favorite} />
         </button>
         <button type="button" className="quick-view" onClick={() => onQuickView(product)}>
           Quick view ↗

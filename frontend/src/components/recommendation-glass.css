@@ -2,8 +2,12 @@
   margin: 2rem 0;
   padding: 1.25rem 1.5rem 1.5rem;
   border-radius: 22px;
-  background: linear-gradient(145deg, rgba(20, 20, 20, 0.72), rgba(8, 8, 8, 0.55));
-  border: 1px solid rgba(183, 255, 53, 0.12);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, rgba(20, 20, 22, 0.78) 92%, var(--sh-purple, #8b5cf6) 8%),
+    rgba(11, 11, 13, 0.58)
+  );
+  border: 1px solid color-mix(in srgb, var(--sh-lime, #b4ff39) 12%, var(--sh-purple-light, #a78bfa) 10%);
   backdrop-filter: blur(18px);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
 }

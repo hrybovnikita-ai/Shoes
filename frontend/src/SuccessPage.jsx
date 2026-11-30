@@ -7,8 +7,11 @@ import ProductImage from "./components/ProductImage";
 import { LinesSkeleton } from "./components/Skeleton";
 import useDocumentMeta from "./hooks/useDocumentMeta";
 import { formatDate, money } from "./lib/format";
+import OrderTrackingTimeline from "./tracking/OrderTrackingTimeline";
+import useOrderTracking from "./tracking/useOrderTracking";
 import "./CheckoutPage.css";
 import "./checkout/payment.css";
+import "./checkout/success-order.css";
 
 function readSession(key) {
   try {
@@ -27,7 +30,7 @@ function readSavedOrder() {
 }
 
 const POLL_MS = 2000;
-const POLL_LIMIT = 30; // ~60 seconds
+const POLL_LIMIT = 30;
 
 function paymentLabel(order) {
   if (!order) return "";
@@ -40,6 +43,13 @@ function paymentLabel(order) {
       expired: "Payment expired",
     }[order.paymentStatus] || order.paymentStatus
   );
+}
+
+function orderKindLabel(order) {
+  if (!order) return "";
+  if (order.paymentProvider === "demo") return "Demo order";
+  if (order.paymentProvider === "stripe") return "Stripe order";
+  return "Order";
 }
 
 export default function SuccessPage({ onComplete }) {
@@ -57,16 +67,21 @@ export default function SuccessPage({ onComplete }) {
       order: location.state?.order || (saved?.id === id ? saved : null),
       token: location.state?.receiptToken || readSession("shoes-receipt-token"),
       clearCart: location.state?.clearCart !== false,
-      fromStripe: Boolean(params.get("session_id")),
     };
   });
 
   const [order, setOrder] = useState(initial.order);
   const [loading, setLoading] = useState(Boolean(initial.id && initial.token));
-  const [error, setError] = useState(initial.id && initial.token ? "" : "");
+  const [error, setError] = useState("");
   const [polls, setPolls] = useState(0);
   const [busy, setBusy] = useState("");
   const cleared = useRef(false);
+
+  const trackingReady = Boolean(order && initial.id && initial.token && !loading);
+  const { tracking, live, refresh } = useOrderTracking(initial.id, {
+    getToken: user ? getToken : undefined,
+    enabled: trackingReady,
+  });
 
   const fetchOrder = useCallback(async () => {
     const token = user ? await getToken() : null;
@@ -74,8 +89,6 @@ export default function SuccessPage({ onComplete }) {
     return r.receipt;
   }, [initial.id, initial.token, user, getToken]);
 
-  // Verify the order with the server; for Stripe, poll until the webhook
-  // has updated it. Only the server decides whether an order is paid.
   useEffect(() => {
     if (!initial.id || !initial.token) return undefined;
     let cancelled = false;
@@ -106,7 +119,6 @@ export default function SuccessPage({ onComplete }) {
     };
   }, [initial.id, initial.token, fetchOrder]);
 
-  // Empty the cart once the order is confirmed (demo) or paid (Stripe).
   useEffect(() => {
     if (cleared.current || !order || !initial.clearCart) return;
     const done = order.paymentProvider === "demo" ? order.status === "DEMO_CONFIRMED" : order.paymentStatus === "paid";
@@ -122,20 +134,6 @@ export default function SuccessPage({ onComplete }) {
       const token = user ? await getToken() : null;
       const blob = await shoesAPI.downloadReceipt(order.id, { receiptToken: initial.token, token });
       saveBlob(blob, `SHOES-${order.id}.pdf`);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function cancelOrder() {
-    if (!window.confirm("Cancel this order? Reserved items will be released.")) return;
-    setBusy("cancel");
-    try {
-      const token = user ? await getToken() : null;
-      const r = await shoesAPI.cancelOrder(order.id, { receiptToken: initial.token, token });
-      setOrder(r.order || { ...order, status: r.status, canCancel: false });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -160,37 +158,20 @@ export default function SuccessPage({ onComplete }) {
   const waiting = order?.paymentProvider === "stripe" && order?.paymentStatus === "unpaid";
   const paid = order?.paymentStatus === "paid";
   const cancelled = /CANCELLED|EXPIRED/.test(order?.status || "");
+  const fulfillmentStatus = tracking?.fulfillmentStatus || order?.fulfillmentStatus || "order_confirmed";
+  const firstProductId = order?.items?.[0]?.id;
 
-  const showCelebrate = order && !loading && !waiting && !cancelled;
+  const headline = cancelled
+    ? "Order cancelled"
+    : waiting
+      ? "Confirming payment"
+      : paid
+        ? "Payment received"
+        : "Order confirmed";
 
   return (
     <main className="checkout-page success-motion-root" id="main-content">
       <div className="checkout-container success-container">
-        <motion.div
-          className="checkout-heading"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <span>SHOES / ORDER</span>
-          <h1>
-            {cancelled ? "Order Cancelled" : waiting ? "Confirming Payment…" : paid ? "Payment Received" : "Order Confirmed"}
-            <span className="accent">.</span>
-          </h1>
-          {order && <p>Order number <strong data-testid="order-number">{order.id}</strong></p>}
-          {showCelebrate && (
-            <motion.p
-              className="success-pulse-badge"
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.15, type: "spring", stiffness: 280, damping: 22 }}
-              role="status"
-            >
-              ✓ Demo payment complete — receipt sent to your inbox
-            </motion.p>
-          )}
-        </motion.div>
-
         {loading && <LinesSkeleton lines={4} />}
         {error && (
           <p className="checkout-error" role="alert">
@@ -200,82 +181,102 @@ export default function SuccessPage({ onComplete }) {
 
         {waiting && (
           <div className="checkout-demo-notice" role="status">
-            <span className="spinner" aria-hidden="true" /> Waiting for Stripe to confirm your test payment… This page updates automatically.
+            <span className="spinner" aria-hidden="true" /> Waiting for Stripe to confirm your test payment… This page
+            updates automatically.
             {polls >= POLL_LIMIT && " Still pending — refresh later or check My Orders."}
           </div>
         )}
 
         {order && !loading && (
           <motion.section
-            className="checkout-panel receipt checkout-summary-glass"
-            aria-label="Receipt"
-            initial={{ opacity: 0, y: 18 }}
+            className="success-order-card"
+            aria-label="Order confirmation"
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="receipt-meta">
-              <div>
-                <span>Date</span>
-                <strong>{formatDate(order.date)}</strong>
-              </div>
-              <div>
-                <span>Order status</span>
-                <strong>{String(order.status).replaceAll("_", " ")}</strong>
-              </div>
-              <div>
-                <span>Payment</span>
-                <strong data-testid="payment-status">{paymentLabel(order)}</strong>
-              </div>
+            <header className="success-order-head">
+              <h1>
+                <span className="success-check-icon" aria-hidden="true">
+                  ✓
+                </span>
+                {headline}.
+              </h1>
+              <p className="success-order-meta">
+                Order <strong data-testid="order-number">#{order.id}</strong>
+                <span className={`success-kind-badge ${order.paymentProvider === "demo" ? "demo" : "stripe"}`}>
+                  {orderKindLabel(order)}
+                </span>
+              </p>
+              <p className="success-order-meta" data-testid="payment-status">
+                {paymentLabel(order)}
+                {order.date ? ` · ${formatDate(order.date)}` : ""}
+              </p>
+            </header>
+
+            <div className="success-line-items">
+              {order.items?.map((item, i) => (
+                <article className="success-line-item" key={`${item.id}-${i}`}>
+                  <div className="success-line-thumb">
+                    {item.image ? (
+                      <ProductImage src={item.image} alt="" width="64" height="64" />
+                    ) : (
+                      <span aria-hidden="true">👟</span>
+                    )}
+                  </div>
+                  <div className="success-line-info">
+                    <strong>{item.name}</strong>
+                    <small>
+                      EU {item.size}
+                      {item.color ? ` · ${item.color}` : ""} · Qty {item.quantity}
+                    </small>
+                  </div>
+                  <span className="success-line-price">{money(item.price * item.quantity)}</span>
+                </article>
+              ))}
             </div>
-            {order.items?.map((item, i) => (
-              <div className="checkout-item" key={`${item.id}-${i}`}>
-                {item.image && <ProductImage src={item.image} alt={item.name} width="64" height="64" />}
-                <div>
-                  <strong>{item.name}</strong>
-                  <small>
-                    EU {item.size}
-                    {item.color ? ` · ${item.color}` : ""} · Qty {item.quantity}
-                  </small>
-                </div>
-                <span>{money(item.price * item.quantity)}</span>
-              </div>
-            ))}
-            <div className="checkout-totals">
-              <div>
-                <span>Subtotal</span>
-                <strong>{money(order.subtotal)}</strong>
-              </div>
-              <div>
-                <span>Discount{order.promoCode ? ` (${order.promoCode})` : ""}</span>
-                <strong>-{money(order.discount)}</strong>
-              </div>
-              <div>
-                <span>Shipping</span>
-                <strong>{Number(order.shipping) ? money(order.shipping) : "FREE"}</strong>
-              </div>
-              <div className="checkout-grand-total">
-                <span>Total</span>
-                <strong>{money(order.total)}</strong>
-              </div>
+
+            <div className="success-totals-compact">
+              <span>Total</span>
+              <span className="grand">{money(order.total)}</span>
             </div>
-            <p className="checkout-disclaimer">{order.notice}</p>
-            <div className="receipt-actions">
-              <button type="button" className="checkout-submit" onClick={downloadPDF} disabled={busy === "pdf"}>
-                {busy === "pdf" ? "Preparing PDF…" : "⬇ Download PDF Receipt"}
+
+            <OrderTrackingTimeline fulfillmentStatus={fulfillmentStatus} />
+            {live ? (
+              <p className="success-order-meta" role="status">
+                Live fulfillment updates enabled
+              </p>
+            ) : (
+              <p className="success-order-meta">
+                Tracking refreshes automatically{!user ? " (sign in for live socket updates)" : ""}.
+              </p>
+            )}
+
+            <div className="success-order-actions">
+              <button
+                type="button"
+                className="track-primary"
+                onClick={() => navigate(`/orders/${encodeURIComponent(order.id)}/tracking`)}
+              >
+                Track my order
               </button>
-              {order.canCancel && (
-                <button type="button" className="checkout-back danger" onClick={cancelOrder} disabled={busy === "cancel"}>
-                  {busy === "cancel" ? "Cancelling…" : "Cancel Order"}
+              <div className="track-row">
+                <button
+                  type="button"
+                  className="track-secondary"
+                  onClick={() => navigate(`/product/${firstProductId}`)}
+                  disabled={!firstProductId}
+                >
+                  View product
                 </button>
-              )}
-              {user && (
-                <button type="button" className="checkout-back" onClick={() => navigate("/account#orders")}>
-                  My Orders →
+                <button type="button" className="track-secondary" onClick={downloadPDF} disabled={busy === "pdf"}>
+                  {busy === "pdf" ? "Preparing…" : "Download receipt"}
                 </button>
-              )}
-              <button type="button" className="checkout-back" onClick={() => navigate("/shop")}>
-                Continue Shopping
+              </div>
+              <button type="button" className="track-secondary" onClick={refresh}>
+                Refresh tracking
               </button>
+              {order.notice && <p className="checkout-disclaimer">{order.notice}</p>}
             </div>
           </motion.section>
         )}

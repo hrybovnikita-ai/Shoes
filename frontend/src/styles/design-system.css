@@ -1,0 +1,249 @@
+/**
+ * SHOES — Black × Lime × Electric Purple design tokens & ambient layers.
+ * Primary actions & nav indicators stay lime; purple is ambient accent (~10%).
+ */
+
+:root {
+  /* Core palette */
+  --sh-black: #0b0b0b;
+  --sh-lime: #b4ff39;
+  --sh-purple: #8b5cf6;
+  --sh-purple-dark: #6d28d9;
+  --sh-purple-light: #a78bfa;
+
+  /* Semantic aliases (existing components use these) */
+  --accent: var(--sh-lime);
+  --accent-ink: #0b0b0b;
+  --background: var(--sh-black);
+  --surface: #121212;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --border: #27272a;
+
+  --card: #141414;
+  --card-2: #1a1a1a;
+  --line: #2a2a2a;
+  --ink: #f5f5f5;
+  --ink-2: #a3a3a3;
+
+  --glass-bg: rgba(18, 18, 20, 0.72);
+  --glass-bg-hover: rgba(32, 30, 38, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-blur: 18px;
+
+  --lime-glow: rgba(180, 255, 57, 0.22);
+  --purple-glow: rgba(139, 92, 246, 0.18);
+  --purple-glow-soft: rgba(167, 139, 250, 0.12);
+  --premium-radius: 20px;
+  --premium-transition: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:root[data-theme="light"] {
+  --background: #f6f5fa;
+  --surface: #ffffff;
+  --text: #141414;
+  --muted: #5c5c66;
+  --border: #dedce6;
+  --card: #ffffff;
+  --card-2: #f1f0f5;
+  --line: #e4e4e7;
+  --ink: #141414;
+  --ink-2: #5c5c5c;
+  --glass-bg: rgba(255, 255, 255, 0.82);
+  --glass-bg-hover: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(15, 10, 30, 0.09);
+  --lime-glow: rgba(130, 210, 40, 0.2);
+  --purple-glow: rgba(109, 40, 217, 0.12);
+  --purple-glow-soft: rgba(139, 92, 246, 0.08);
+}
+
+/* ——— Global canvas ——— */
+.app {
+  background:
+    radial-gradient(ellipse 55% 45% at 92% 8%, var(--purple-glow-soft), transparent 52%),
+    radial-gradient(ellipse 40% 35% at 6% 88%, var(--purple-glow-soft), transparent 48%),
+    radial-gradient(ellipse 50% 40% at 78% 92%, rgba(180, 255, 57, 0.045), transparent 50%),
+    var(--sh-black);
+}
+
+:root[data-theme="light"] .app {
+  background:
+    radial-gradient(ellipse 55% 45% at 92% 8%, var(--purple-glow-soft), transparent 52%),
+    radial-gradient(ellipse 40% 35% at 6% 88%, var(--purple-glow-soft), transparent 48%),
+    radial-gradient(ellipse 50% 40% at 78% 92%, rgba(180, 255, 57, 0.08), transparent 50%),
+    var(--background);
+}
+
+/* Header & hero */
+.app .header {
+  background: color-mix(in srgb, var(--sh-black) 88%, var(--sh-purple) 4%);
+  border-bottom-color: color-mix(in srgb, var(--glass-border) 85%, var(--sh-purple-light) 15%);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.24), 0 0 0 1px var(--purple-glow-soft);
+}
+
+.app .hero.hero--premium {
+  border-color: color-mix(in srgb, var(--glass-border) 80%, var(--sh-purple) 12%);
+}
+
+.app .hero a:not(.primary):hover,
+.app .hero button:not(.primary):hover {
+  border-color: color-mix(in srgb, var(--sh-purple-light) 45%, var(--sh-lime) 55%);
+  box-shadow: 0 0 22px var(--purple-glow);
+}
+
+.app .filter:hover {
+  border-color: color-mix(in srgb, var(--sh-lime) 55%, var(--sh-purple-light) 45%);
+  box-shadow: 0 0 14px var(--purple-glow-soft);
+}
+
+.app .filter.active {
+  background: var(--sh-lime);
+  color: var(--accent-ink);
+  box-shadow: 0 0 20px var(--lime-glow);
+}
+
+/* Product cards */
+.app .product-card {
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--card) 94%, var(--sh-purple) 3%) 0%,
+    color-mix(in srgb, var(--card-2) 96%, var(--sh-black) 4%) 100%
+  );
+}
+
+.app .product-card:hover {
+  border-color: color-mix(in srgb, var(--sh-lime) 42%, var(--sh-purple-light) 30%);
+  box-shadow:
+    0 18px 45px rgba(0, 0, 0, 0.35),
+    0 0 28px var(--lime-glow),
+    0 0 36px var(--purple-glow-soft);
+}
+
+.app .category-card:hover {
+  border-color: color-mix(in srgb, var(--sh-lime) 35%, var(--sh-purple-light) 28%);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35), 0 0 24px var(--purple-glow-soft);
+}
+
+.app .promo {
+  background: linear-gradient(
+    120deg,
+    #121212 0%,
+    color-mix(in srgb, #151515 88%, var(--sh-purple-dark) 12%) 55%,
+    color-mix(in srgb, #1a2418 82%, var(--sh-lime) 8%) 100%
+  );
+}
+
+/* Recommendations */
+.reco-row.glass-panel {
+  border-color: color-mix(in srgb, var(--sh-lime) 14%, var(--sh-purple-light) 10%);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent),
+    0 0 32px var(--purple-glow-soft);
+}
+
+.reco-row.glass-panel:hover {
+  border-color: color-mix(in srgb, var(--sh-lime) 22%, var(--sh-purple) 14%);
+}
+
+/* Home feature cards */
+.home-feature-card {
+  border-color: color-mix(in srgb, var(--sh-lime) 14%, var(--sh-purple-light) 8%);
+}
+
+.home-feature-card:hover {
+  border-color: color-mix(in srgb, var(--sh-lime) 32%, var(--sh-purple-light) 22%);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.35),
+    0 0 28px var(--purple-glow-soft);
+}
+
+/* Footer */
+.app .site-footer {
+  background:
+    radial-gradient(ellipse 55% 70% at 100% 0%, var(--purple-glow-soft), transparent 55%),
+    radial-gradient(ellipse 45% 60% at 0% 100%, rgba(180, 255, 57, 0.05), transparent 50%),
+  linear-gradient(180deg, rgba(14, 14, 16, 0.9), rgba(8, 8, 10, 0.98));
+}
+
+/* Live support */
+.support-fab {
+  border-color: color-mix(in srgb, var(--sh-lime) 35%, var(--sh-purple-light) 20%);
+  background: color-mix(in srgb, var(--sh-black) 82%, var(--sh-purple-dark) 8%);
+}
+
+.support-fab:hover,
+.support-fab:focus-visible {
+  border-color: var(--sh-lime);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--sh-lime) 18%, transparent),
+    0 0 24px var(--purple-glow);
+}
+
+.support-panel {
+  border-color: color-mix(in srgb, #ffffff 12%, var(--sh-purple-light) 10%);
+  background: color-mix(in srgb, rgba(12, 12, 14, 0.88) 92%, var(--sh-purple-dark) 8%);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45), 0 0 40px var(--purple-glow-soft);
+}
+
+/* Auth */
+.clerk-auth.auth-page {
+  background:
+    radial-gradient(ellipse at 85% 15%, var(--purple-glow-soft), transparent 48%),
+    radial-gradient(ellipse at 12% 85%, rgba(180, 255, 57, 0.06), transparent 45%),
+    var(--sh-black);
+}
+
+.custom-auth .auth-field input:focus-visible {
+  border-color: color-mix(in srgb, var(--sh-lime) 60%, var(--sh-purple-light) 25%);
+  box-shadow: 0 0 0 3px var(--purple-glow-soft), 0 0 16px var(--lime-glow);
+}
+
+/* Admin */
+.shoes-admin {
+  --admin-lime: var(--sh-lime);
+  --admin-purple: var(--sh-purple);
+  --admin-bg: var(--sh-black);
+  --admin-card: color-mix(in srgb, #171a17 90%, var(--sh-purple-dark) 6%);
+  background:
+    radial-gradient(ellipse at 100% 0%, var(--purple-glow-soft), transparent 42%),
+    var(--admin-bg);
+}
+
+.admin-sidebar {
+  background: color-mix(in srgb, #111214 92%, var(--sh-purple-dark) 8%);
+  border-right-color: color-mix(in srgb, #292d29 80%, var(--sh-purple) 12%);
+}
+
+.admin-sidebar button:hover:not(.active) {
+  color: var(--sh-purple-light);
+}
+
+.admin-sidebar button.active {
+  box-shadow: 0 0 18px var(--purple-glow-soft);
+}
+
+.platform-admin-panel {
+  border-color: color-mix(in srgb, var(--sh-lime) 12%, var(--sh-purple-light) 10%);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28), 0 0 28px var(--purple-glow-soft);
+}
+
+.platform-glass-card:hover {
+  border-color: color-mix(in srgb, var(--sh-purple-light) 28%, #ffffff 10%);
+  box-shadow: 0 8px 24px var(--purple-glow-soft);
+}
+
+/* Secondary hovers — purple accent on links & text controls (primary CTAs stay lime) */
+.app a:not(.primary):not(.logo):not(.footer-support-link):hover,
+.app .text-link:hover {
+  color: color-mix(in srgb, var(--sh-lime) 72%, var(--sh-purple-light) 28%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app .product-card,
+  .app .category-card,
+  .home-feature-card,
+  .support-fab {
+    transition: none;
+  }
+}

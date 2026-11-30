@@ -100,6 +100,7 @@ app.use((req, res, next) => {
 // ========================================
 
 app.use(corsMiddleware);
+app.use("/api", require("./lib/guestCookie").guestCookie);
 
 // ========================================
 // STRIPE WEBHOOK

@@ -1,8 +1,8 @@
 
 .shoes-admin {
-  --admin-lime: #b9ff32;
-  --admin-bg: #090b09;
-  --admin-card: #171a17;
+  --admin-lime: var(--sh-lime, #b4ff39);
+  --admin-bg: var(--sh-black, #0b0b0b);
+  --admin-card: color-mix(in srgb, #171a17 90%, var(--sh-purple-dark, #6d28d9) 8%);
   display: flex;
   min-height: 100vh;
   background: var(--admin-bg);

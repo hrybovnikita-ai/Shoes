@@ -9,6 +9,7 @@ import {
 } from "react-router-dom";
 
 import { navigationEvent } from "./lib/analyticsSession";
+import { trackAnalyticsSafe } from "./lib/trackAnalytics";
 import { shoesAPI } from "./api";
 import { useAuth } from "./auth/AuthContext";
 
@@ -53,6 +54,9 @@ const AboutPage = lazy(() => import("./pages/AboutPage.jsx"));
 const ImageCreditsPage = lazy(() => import("./pages/ImageCreditsPage.jsx"));
 const CustomizerPage = lazy(() => import("./pages/CustomizerPage.jsx"));
 const OrderTrackingPage = lazy(() => import("./pages/OrderTrackingPage.jsx"));
+const TrackOrderPage = lazy(() => import("./pages/TrackOrderPage.jsx"));
+const SizeGuidePage = lazy(() => import("./pages/SizeGuidePage.jsx"));
+const HelpCenterPage = lazy(() => import("./pages/HelpCenterPage.jsx"));
 const CategoryLandingPage = lazy(() => import("./pages/CategoryLandingPage.jsx"));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage.jsx"));
 
@@ -207,8 +211,10 @@ export default function App() {
 
   useEffect(() => {
     if (location.pathname.startsWith('/admin')) return;
-    shoesAPI.trackAnalytics(navigationEvent(location.key,'page_view')).catch(()=>{});
-    if (location.pathname === '/checkout') shoesAPI.trackAnalytics(navigationEvent(location.key,'checkout_start')).catch(()=>{});
+    void trackAnalyticsSafe(shoesAPI, navigationEvent(location.key, "page_view"));
+    if (location.pathname === "/checkout") {
+      void trackAnalyticsSafe(shoesAPI, navigationEvent(location.key, "checkout_start"));
+    }
   },[location.key,location.pathname]);
 
   const { notify } = useToast();
@@ -231,7 +237,7 @@ export default function App() {
 
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "light" ? "#f7f8fa" : "#090909");
+      ?.setAttribute("content", theme === "light" ? "#f7f8fa" : "#0B0B0B");
 
     try {
       localStorage.setItem(KEYS.theme, theme);
@@ -387,14 +393,10 @@ export default function App() {
             element={<CustomizerPage products={catalog.products} onAddToCart={addToCart} />}
           />
 
-          <Route
-            path="/orders/:id/tracking"
-            element={
-              <RequireAuth>
-                <OrderTrackingPage />
-              </RequireAuth>
-            }
-          />
+          <Route path="/track" element={<TrackOrderPage />} />
+          <Route path="/orders/:id/tracking" element={<OrderTrackingPage />} />
+          <Route path="/size-guide" element={<SizeGuidePage />} />
+          <Route path="/help" element={<HelpCenterPage />} />
 
           <Route
             path="/checkout"

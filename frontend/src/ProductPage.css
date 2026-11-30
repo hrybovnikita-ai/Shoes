@@ -3,7 +3,6 @@
   min-height: 100vh;
   color: var(--ink, #fff);
   box-sizing: border-box;
-  overflow-x: clip;
 }
 
 .shoe-product-page--vertical {
@@ -39,7 +38,7 @@
 }
 
 .shoe-product-hero-copy {
-  text-align: center;
+  text-align: left;
 }
 
 .shoe-product-hero-copy .shoe-intro {
@@ -87,6 +86,8 @@
   position: relative;
   width: 100%;
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .shoe-gallery--vertical {
@@ -105,6 +106,13 @@
 
 .shoe-gallery-swiper {
   width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.shoe-gallery-thumbs {
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .shoe-gallery-swiper .swiper-slide {
@@ -871,6 +879,9 @@
 
 .shoe-carousel-section {
   margin-top: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .shoe-carousel-head {
@@ -899,8 +910,8 @@
 
 .shoe-carousel-section .section-heading,
 .shoe-carousel-head {
-  max-width: 1560px;
-  margin-inline: auto;
+  max-width: 100%;
+  margin-inline: 0;
 }
 
 .shoe-carousel-track {
@@ -913,8 +924,8 @@
   padding-bottom: 8px;
   scrollbar-width: thin;
   width: 100%;
-  max-width: 1560px;
-  margin-inline: auto;
+  max-width: 100%;
+  margin-inline: 0;
 }
 
 .shoe-carousel-track.is-compact {

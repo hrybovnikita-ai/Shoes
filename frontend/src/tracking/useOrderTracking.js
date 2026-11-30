@@ -68,8 +68,8 @@ export default function useOrderTracking(orderId, { getToken, enabled = true }) 
         socket.emit("order:subscribe", { orderId }, (ack) => {
           if (!ack?.ok) setLive(false);
         });
-        socket.on("order:update", (payload) => {
-          if (payload?.fulfillmentStatus) setTracking((t) => ({ ...t, ...payload }));
+        socket.on("order:update", () => {
+          void refresh();
         });
       } catch {
         setLive(false);
@@ -80,7 +80,7 @@ export default function useOrderTracking(orderId, { getToken, enabled = true }) 
       socketRef.current?.disconnect();
       socketRef.current = null;
     };
-  }, [enabled, orderId, getToken]);
+  }, [enabled, orderId, getToken, refresh]);
 
   return { tracking, error, live, refresh };
 }

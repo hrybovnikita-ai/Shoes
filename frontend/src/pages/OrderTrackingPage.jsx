@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { LinesSkeleton } from "../components/Skeleton";
 import useDocumentMeta from "../hooks/useDocumentMeta";
+import OrderTrackingTimeline from "../tracking/OrderTrackingTimeline";
 import useOrderTracking from "../tracking/useOrderTracking";
 import "../tracking/tracking.css";
 
@@ -18,8 +19,11 @@ const stepMotion = {
 export default function OrderTrackingPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { getToken } = useAuth();
-  const { tracking, error, live, refresh } = useOrderTracking(id, { getToken, enabled: Boolean(id) });
+  const { user, getToken } = useAuth();
+  const { tracking, error, live, refresh } = useOrderTracking(id, {
+    getToken: user ? getToken : undefined,
+    enabled: Boolean(id),
+  });
 
   useDocumentMeta({ title: id ? `Tracking ${id}` : "Order tracking", noindex: true });
 
@@ -36,8 +40,8 @@ export default function OrderTrackingPage() {
       <main className="container tracking-page empty-state" id="main-content">
         <h1>Tracking unavailable</h1>
         <p role="alert">{error}</p>
-        <button type="button" className="primary" onClick={() => navigate("/account")}>
-          Go to account
+        <button type="button" className="primary" onClick={() => navigate(user ? "/account" : "/shop")}>
+          {user ? "Go to account" : "Back to shop"}
         </button>
       </main>
     );
@@ -47,8 +51,12 @@ export default function OrderTrackingPage() {
 
   return (
     <main className="container tracking-page" id="main-content">
-      <button type="button" className="text-link" onClick={() => navigate("/account")}>
-        ← My orders
+      <button
+        type="button"
+        className="text-link"
+        onClick={() => navigate(user ? "/account#orders" : `/success?order=${encodeURIComponent(tracking.orderId)}`)}
+      >
+        ← {user ? "My orders" : "Order confirmation"}
       </button>
       <motion.header
         className="tracking-hero"
@@ -70,6 +78,8 @@ export default function OrderTrackingPage() {
           </button>
         </div>
       </motion.header>
+
+      <OrderTrackingTimeline fulfillmentStatus={tracking.fulfillmentStatus} className="tracking-compact" />
 
       <motion.p
         className="tracking-status-pill"

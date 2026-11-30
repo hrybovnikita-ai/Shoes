@@ -8,6 +8,7 @@ const { wrap, CommerceError, id } = require("../commerce/common");
 const searchInsights = require("../commerce/searchInsights");
 const warehouse = require("../warehouse/service");
 const recommendations = require("../recommendations/service");
+const cache = require("../cache/service");
 const giftcards = require("../giftcards/service");
 const audit = require("../security/audit");
 const sessions = require("../security/sessions");
@@ -62,13 +63,18 @@ router.get(
   "/recommendations/similar/:productId",
   read,
   wrap(async (req, res) => {
-    const products = await recommendations.similarProducts(id(req.params.productId), req.query.limit ?? 8);
+    const limit = req.query.limit ?? 8;
+    const products = await cache.cachedRecommendations(`similar:${req.params.productId}:${limit}`, () =>
+      recommendations.similarProducts(id(req.params.productId), limit)
+    );
     res.json({ success: true, products, engine: "local" });
   })
 );
 
 router.get('/recommendations/trending', read, wrap(async(req,res)=>{
-  res.json({success:true,products:await recommendations.trendingProducts(req.query.limit ?? 12),engine:'local'});
+  const limit = req.query.limit ?? 12;
+  const products = await cache.cachedRecommendations(`trending:${limit}`, () => recommendations.trendingProducts(limit));
+  res.json({success:true,products,engine:'local'});
 }));
 
 router.get(

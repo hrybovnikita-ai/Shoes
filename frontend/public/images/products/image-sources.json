@@ -1226,5 +1226,34 @@
     "match": "exact",
     "note": "Nike Pegasus Plus 2 — user-supplied demo reference (Volt)",
     "attribution": "Supplied by project owner for SHOES demo storefront"
+  },
+  {
+    "id": 77,
+    "slug": "nike-nike-gt-future-volt",
+    "imageSlug": "nike-nike-gt-future-volt",
+    "name": "Nike G.T. Future Volt",
+    "brand": "Nike",
+    "bytes": 22584,
+    "placeholder": false,
+    "sha256_12": "c71cec048110",
+    "source": "user-demo-portfolio",
+    "license": "User-provided portfolio reference",
+    "match": "exact",
+    "note": "Nike G.T. Future Volt — user-supplied demo references",
+    "attribution": "Supplied by project owner for SHOES demo storefront"
+  },
+  {
+    "id": 78,
+    "slug": "nike-nike-book-1-be-legendary",
+    "imageSlug": "nike-nike-book-1-be-legendary",
+    "name": "Nike Book 1 \"Be Legendary\"",
+    "brand": "Nike",
+    "bytes": 43374,
+    "placeholder": false,
+    "sha256_12": "a8096ec4d61a",
+    "source": "user-demo-portfolio",
+    "license": "User-provided portfolio reference",
+    "match": "exact",
+    "note": "Nike Book 1 Be Legendary — user-supplied demo references"
   }
 ]

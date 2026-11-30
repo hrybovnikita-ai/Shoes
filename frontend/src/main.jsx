@@ -5,6 +5,7 @@ import App from "./App.jsx";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { ToastProvider } from "./components/Toast.jsx";
+import "./styles/design-system.css";
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(

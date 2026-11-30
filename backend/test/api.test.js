@@ -42,7 +42,7 @@ test("health, config and API index", async () => {
 
 test("product listing, search, filters, sorting, details, related", async () => {
   const all = await api(base, "GET", "/products");
-  assert.equal(all.body.count, 76);
+  assert.equal(all.body.count, 78);
   const s = await api(base, "GET", "/products?search=jordan");
   assert.ok(s.body.products.some((p) => /jordan/i.test(p.name)));
   const cat = await api(base, "GET", "/products?category=Running");

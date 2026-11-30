@@ -24,7 +24,7 @@ const DEFAULT_ORIGINS = [
 ];
 
 const ALLOWED_METHODS = "GET,POST,PUT,PATCH,DELETE,OPTIONS";
-const ALLOWED_HEADERS = "Content-Type,Authorization,X-Receipt-Token,X-Shoes-Device,X-Shoes-Session";
+const ALLOWED_HEADERS = "Content-Type,Authorization,X-Receipt-Token,X-Shoes-Device,X-Shoes-Session,X-Shoes-Csrf";
 const EXPOSED_HEADERS = "Content-Disposition,X-Request-Id";
 
 function normalizeOrigin(value) {

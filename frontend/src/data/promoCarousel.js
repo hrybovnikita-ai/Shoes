@@ -2,6 +2,30 @@
 
 export const PROMO_CAROUSEL_SLIDES = [
   {
+    id: "book-1-be-legendary",
+    productId: 78,
+    eyebrow: "NIKE BOOK",
+    headline: "Be legendary.",
+    description: "Hyper violet Book 1 — $210.",
+    cta: "View product",
+    image: "/images/products/nike-nike-book-1-be-legendary-800.webp",
+    imageAlt: 'Nike Book 1 "Be Legendary" in hyper violet',
+    gradient:
+      "linear-gradient(165deg, rgba(52, 18, 68, 0.9) 0%, rgba(14, 8, 22, 0.62) 52%, rgba(0, 0, 0, 0.22) 100%)",
+  },
+  {
+    id: "gt-future-volt",
+    productId: 77,
+    eyebrow: "NIKE G.T.",
+    headline: "Future is volt.",
+    description: "Sculpted laceless shell — $210.",
+    cta: "Shop now",
+    image: "/images/products/nike-nike-gt-future-volt-800.webp",
+    imageAlt: "Nike G.T. Future Volt in neon volt and black",
+    gradient:
+      "linear-gradient(165deg, rgba(28, 40, 8, 0.92) 0%, rgba(12, 16, 6, 0.62) 50%, rgba(0, 0, 0, 0.22) 100%)",
+  },
+  {
     id: "air-max-dn8",
     productId: 72,
     eyebrow: "NIKE AIR MAX",

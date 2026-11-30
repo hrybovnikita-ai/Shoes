@@ -30,6 +30,7 @@
     "sync:catalog-local": "node scripts/sync-catalog-local.js",
     "build:image-credits": "node scripts/build-image-credits-json.js",
     "build:product-galleries": "node scripts/build-product-galleries.js",
+    "build:hero-cutouts": "node scripts/build-hero-cutouts.js",
     "ingest:galleries": "node scripts/ingest-verified-galleries.js",
     "apply:verified-images": "node scripts/apply-verified-images.js",
     "rebuild:exact-images": "node scripts/rebuild-exact-catalog-images.js",

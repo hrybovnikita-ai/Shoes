@@ -12,6 +12,7 @@ import HomeFeatureCards from "../components/HomeFeatureCards";
 import RotatingHeroImage from "../components/RotatingHeroImage";
 import useDailyRotation from "../hooks/useDailyRotation";
 import "../components/recommendation-glass.css";
+import "../styles/home-hero.css";
 
 const PRICE_RANGES = {
   all: { label: "Any price", test: () => true },
@@ -104,7 +105,7 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
   const category = categories.some((c) => c.name === params.get("category")) ? params.get("category") : "All";
 
   const [search, setSearch] = useState(params.get("q") || "");
-  const [sort, setSort] = useState("featured");
+  const sort = Object.hasOwn(SORTS, params.get("sort")) ? params.get("sort") : "featured";
   const [brand, setBrand] = useState("all");
   const [gender, setGender] = useState("all");
   const [price, setPrice] = useState("all");
@@ -143,8 +144,21 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
     setTrackedCategory(category);
     setPage(0);
   }
+  const [trackedSort, setTrackedSort] = useState(sort);
+  if (trackedSort !== sort) {
+    setTrackedSort(sort);
+    setPage(0);
+  }
   const [retryNonce,setRetryNonce]=useState(0);
   const [results,setResults]=useState({products:[],loading:true,error:'',count:0});
+  const applySort = (value) => {
+    setPage(0);
+    const next = new URLSearchParams(location.search);
+    if (!value || value === "featured") next.delete("sort");
+    else next.set("sort", value);
+    const query = next.toString();
+    navigate({ pathname: location.pathname, search: query ? `?${query}` : "" }, { replace: true });
+  };
   useEffect(()=>{
     const controller=new AbortController();
     const timer=setTimeout(async()=>{
@@ -176,7 +190,7 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
     setPrice("all");
     setInStock(false);
     setFavoritesOnly(false);
-    setSort("featured");
+    applySort("featured");
     chooseCategory("All");
   };
 
@@ -207,7 +221,7 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
 
   return (
     <main className="container" id="main-content">
-      <section className="hero" id="home">
+      <section className="hero hero--premium" id="home">
         <div className="hero-content">
           <div className="eyebrow">NEW SEASON · {products.length || 6}+ CURATED STYLES</div>
           <h1>
@@ -242,15 +256,10 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
             </span>
           </div>
         </div>
-        {onHome ? <RotatingHeroImage hero={daily.hero} /> : (
-          <img
-            className="hero-image"
-            src="/images/hero-sneaker-1200.webp"
-            alt="Nike Air Max 270 sneaker product photo"
-            fetchPriority="high"
-            width={1200}
-            height={900}
-          />
+        {onHome ? (
+          <RotatingHeroImage hero={daily.hero} />
+        ) : (
+          <RotatingHeroImage hero={{ name: "Nike Air Max 270", image: "/images/hero-sneaker-1200.webp" }} />
         )}
       </section>
 
@@ -404,7 +413,7 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
             </label>
             <label>
               <span className="sr-only">Sort</span>
-              <select value={sort} onChange={(e) => {setSort(e.target.value);setPage(0);}} aria-label="Sort products">
+              <select value={sort} onChange={(e) => applySort(e.target.value)} aria-label="Sort products">
                 {Object.entries(SORTS).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
@@ -457,7 +466,7 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
               {favoritesOnly ? "♡" : "⌕"}
             </div>
             <h3>{favoritesOnly ? "No favorites yet" : "No products match your filters"}</h3>
-            <p className="muted">{favoritesOnly ? "Tap the heart on any sneaker to save it." : "Try a different search or clear the filters."}</p>
+            <p className="muted">{favoritesOnly ? "Tap the star on any sneaker to save it." : "Try a different search or clear the filters."}</p>
             <button type="button" className="primary" onClick={clearFilters}>
               Clear filters
             </button>

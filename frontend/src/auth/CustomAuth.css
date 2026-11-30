@@ -1,11 +1,14 @@
 /* Custom Clerk forms. Scoped so the legacy Firebase flow keeps its layout. */
 .clerk-auth.auth-page {
-  --auth-bg: #0b0b0b;
-  --auth-card: rgb(25 25 25 / 76%);
+  --auth-bg: var(--sh-black, #0b0b0b);
+  --auth-card: color-mix(in srgb, rgb(25 25 28) 76%, var(--sh-purple-dark, #6d28d9) 8%);
   --auth-input: rgb(255 255 255 / 2%);
-  --auth-accent: #baff39;
-  --auth-border: rgb(255 255 255 / 15%);
-  background: radial-gradient(ellipse at 50% 0%, #baff3909, transparent 55%), var(--auth-bg);
+  --auth-accent: var(--sh-lime, #b4ff39);
+  --auth-border: color-mix(in srgb, rgb(255 255 255 / 15%) 88%, var(--sh-purple-light, #a78bfa) 12%);
+  background:
+    radial-gradient(ellipse at 88% 12%, var(--purple-glow-soft, rgba(139, 92, 246, 0.12)), transparent 50%),
+    radial-gradient(ellipse at 50% 0%, rgba(180, 255, 57, 0.06), transparent 55%),
+    var(--auth-bg);
   padding: 48px 20px;
 }
 .clerk-auth .auth-container { max-width: 448px; }

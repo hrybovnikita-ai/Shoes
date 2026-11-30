@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T16:21:05.525Z",
+  "generatedAt": "2026-11-30T12:07:37.004Z",
   "bySlug": {
     "nike-nike-air-max-270": {
       "id": 1,
@@ -226,11 +226,47 @@
         {
           "url": "/images/products/new-balance-new-balance-9060.webp",
           "angle": "primary",
-          "label": "Primary",
+          "label": "Earth Brown",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/new-balance-new-balance-9060/side.png",
+          "angle": "side",
+          "label": "Metallic Silver",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/new-balance-new-balance-9060/three-quarter.png",
+          "angle": "three-quarter",
+          "label": "Triple Black",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/new-balance-new-balance-9060/front.png",
+          "angle": "front",
+          "label": "Magnet Grey",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/new-balance-new-balance-9060/back.png",
+          "angle": "back",
+          "label": "Baby Blue",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/new-balance-new-balance-9060/top.png",
+          "angle": "top",
+          "label": "Cocoa Brown",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/new-balance-new-balance-9060/detail.png",
+          "angle": "detail",
+          "label": "Sea Salt",
           "verified": true
         }
       ],
-      "verifiedCount": 1
+      "verifiedCount": 7
     },
     "new-balance-new-balance-2002r": {
       "id": 16,
@@ -1168,6 +1204,68 @@
         }
       ],
       "verifiedCount": 5
+    },
+    "nike-nike-gt-future-volt": {
+      "id": 77,
+      "name": "Nike G.T. Future Volt",
+      "items": [
+        {
+          "url": "/images/galleries/nike-nike-gt-future-volt/side.webp",
+          "angle": "side",
+          "label": "Side view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-gt-future-volt/three-quarter.webp",
+          "angle": "three-quarter",
+          "label": "3/4 front",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-gt-future-volt/back.webp",
+          "angle": "back",
+          "label": "Back view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-gt-future-volt/top.webp",
+          "angle": "top",
+          "label": "Top view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-gt-future-volt/detail.webp",
+          "angle": "detail",
+          "label": "Detail",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 5
+    },
+    "nike-nike-book-1-be-legendary": {
+      "id": 78,
+      "name": "Nike Book 1 \"Be Legendary\"",
+      "items": [
+        {
+          "url": "/images/galleries/nike-nike-book-1-be-legendary/side.webp",
+          "angle": "side",
+          "label": "Side view",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-book-1-be-legendary/three-quarter.webp",
+          "angle": "three-quarter",
+          "label": "3/4 front",
+          "verified": true
+        },
+        {
+          "url": "/images/galleries/nike-nike-book-1-be-legendary/detail.webp",
+          "angle": "detail",
+          "label": "Detail",
+          "verified": true
+        }
+      ],
+      "verifiedCount": 3
     }
   }
 }

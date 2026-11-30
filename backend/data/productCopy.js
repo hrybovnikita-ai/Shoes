@@ -760,6 +760,26 @@ const PRODUCT_COPY = {
       "design": "Volt green upper with black Swoosh and sculpted midsole lines.",
       "use": "Daily miles, gym commutes, and bright streetwear fits."
     }
+  },
+  "77": {
+    "shortIntro": "Nike G.T. Future Volt is a laceless sculpted hoop shell in neon volt with black collar and cupsole contrast.",
+    "description": "Nike G.T. Future Volt delivers a futuristic basketball profile with wave-ribbed molding across the upper, black interior bootie construction, and a low black outsole that keeps the volt shell floating above the floor. Perforated triangles at the midfoot add ventilation to the seamless exterior. Demo pricing is set at 210 USD with full unisex sizing in this storefront catalog.",
+    "featureHighlights": {
+      "materials": "Molded synthetic shell, bootie collar, rubber cupsole",
+      "comfort": "Sock-like interior with structured heel clip for court cuts.",
+      "design": "Neon volt shell with black Swoosh and sculpted sidewall ridges.",
+      "use": "Court sessions, training, and statement streetwear."
+    }
+  },
+  "78": {
+    "shortIntro": "Nike Book 1 in hyper violet with a speckled midsole and glossy black Swoosh — Booker’s low-top signature feel.",
+    "description": "Nike Book 1 \"Be Legendary\" dresses the Booker signature low in saturated hyper violet with mesh tongue, structured toe overlay, and a speckled Cushlon midsole. A translucent outsole edge and heel pull tab keep transitions smooth on hardwood or asphalt. Demo copy references the on-court “Be Legendary” personal touch as an editorial detail for this colorway listing.",
+    "featureHighlights": {
+      "materials": "Synthetic and mesh upper, speckled Cushlon, translucent rubber",
+      "comfort": "Low collar with secure midfoot lockdown for guards.",
+      "design": "Hyper violet upper with black Swoosh and BOOK tongue branding.",
+      "use": "Pickup runs, indoor courts, and purple-forward street fits."
+    }
   }
 };
 

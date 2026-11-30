@@ -1,17 +1,3 @@
-.rotating-hero-frame {
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  min-height: clamp(280px, 38vw, 520px);
-}
-
-.rotating-hero-frame .hero-image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  max-height: clamp(320px, 42vw, 560px);
-}
-
 .promo-carousel-section {
   margin-top: clamp(48px, 7vw, 88px);
 }

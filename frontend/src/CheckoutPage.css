@@ -128,11 +128,15 @@
   border-bottom: 1px solid #303030;
 }
 
-.checkout-item img {
+.checkout-item img,
+.checkout-item .product-image-frame,
+.checkout-item .product-image-el {
   width: 66px;
   height: 66px;
-  border-radius:var(--radius-ui);
-  object-fit: cover;
+  border-radius: var(--radius-ui);
+  object-fit: contain;
+  background: #f4f4f6;
+  padding: 4px;
 }
 
 .checkout-item div {

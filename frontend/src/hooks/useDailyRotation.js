@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { shoesAPI } from "../api";
+import { heroProductImageSrc } from "../lib/heroImage";
 
 const STORAGE_KEY = "shoes-daily-rotation-v1";
 
@@ -57,6 +58,7 @@ export default function useDailyRotation({ enabled = true } = {}) {
         setRotation(data.rotation);
         writeCached({ dateKey: data.dateKey, rotation: data.rotation });
         const urls = [
+          heroProductImageSrc(data.rotation?.hero?.image),
           data.rotation?.hero?.image,
           ...(data.rotation?.promoSlides || []).map((s) => s.image),
         ];

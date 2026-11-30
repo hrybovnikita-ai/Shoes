@@ -88,11 +88,29 @@ function mergePrimary(items, primaryUrl) {
   return [{ url: primaryUrl, angle: "primary", label: ANGLE_LABELS.primary, verified: true }, ...items];
 }
 
+/** Apply human labels (e.g. colorways) from product-galleries.json when URLs match. */
+function withManifestMeta(slug, items) {
+  const built = readBuiltManifest().bySlug?.[slug];
+  if (!Array.isArray(built?.items) || !built.items.length) return items;
+  const byUrl = new Map(built.items.map((i) => [i.url, i]));
+  return items.map((item) => {
+    const meta = byUrl.get(item.url);
+    if (!meta) return item;
+    return {
+      ...item,
+      label: meta.label || item.label,
+      colorway: meta.colorway ?? item.colorway,
+    };
+  });
+}
+
 function galleryForSlug(slug, primaryUrl) {
   const disk = discoverGalleryFromDisk(slug);
-  if (disk.length > 1) return mergePrimary(disk, primaryUrl);
+  if (disk.length > 1) return withManifestMeta(slug, mergePrimary(disk, primaryUrl));
   const built = readBuiltManifest().bySlug?.[slug];
-  if (Array.isArray(built?.items) && built.items.length > 1) return mergePrimary(built.items, primaryUrl);
+  if (Array.isArray(built?.items) && built.items.length > 1) {
+    return withManifestMeta(slug, mergePrimary(built.items, primaryUrl));
+  }
   if (disk.length === 1) return disk;
   if (built?.items?.length) return built.items;
   return primaryOnly(slug, primaryUrl);
@@ -106,13 +124,11 @@ function enrichProductGallery(product) {
   const items = galleryForSlug(product.slug, product.image);
   const images = items.map((g) => g.url);
   const limitation =
-    items.length < 4
+    items.length < 2
       ? {
           count: items.length,
           message:
-            items.length < 2
-              ? "Only one verified product photograph is available for this model. Additional angles were not found under CC/PDM sources."
-              : `Only ${items.length} verified photograph(s) are available (target 4–6 distinct angles).`,
+            "Only one verified product photograph is available for this model. Additional angles were not found under CC/PDM sources.",
         }
       : null;
   return { images, gallery: items, galleryLimitation: limitation };
