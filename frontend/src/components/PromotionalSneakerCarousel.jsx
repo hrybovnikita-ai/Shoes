@@ -12,6 +12,7 @@ function swipePower(offset, velocity) {
 
 export default function PromotionalSneakerCarousel({ slides: slidesProp = null }) {
   const slides = slidesProp?.length ? slidesProp : PROMO_CAROUSEL_SLIDES;
+  const firstProductId = slidesProp?.[0]?.productId;
   const reduceMotion = useReducedMotion();
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
@@ -27,7 +28,7 @@ export default function PromotionalSneakerCarousel({ slides: slidesProp = null }
       x.set(0);
     }, 0);
     return () => clearTimeout(t);
-  }, [slidesProp?.length, slidesProp?.[0]?.productId, x]);
+  }, [slidesProp?.length, firstProductId, x]);
 
   const measure = useCallback(() => {
     const viewport = viewportRef.current;
@@ -45,7 +46,7 @@ export default function PromotionalSneakerCarousel({ slides: slidesProp = null }
     const clamped = Math.min(index, Math.max(0, slides.length - 1));
     const target = -Math.min(clamped * step, maxX);
     x.set(target);
-  }, [index, slides.length, x, slides]);
+  }, [index, x, slides]);
 
   useEffect(() => {
     measure();
@@ -64,7 +65,7 @@ export default function PromotionalSneakerCarousel({ slides: slidesProp = null }
       }
       animate(x, target, { type: "spring", stiffness: 380, damping: 36, mass: 0.85 });
     },
-    [maxDrag, reduceMotion, stride, x]
+    [maxDrag, reduceMotion, stride, x, slides.length]
   );
 
   const paginate = (dir) => snapTo(index + dir);

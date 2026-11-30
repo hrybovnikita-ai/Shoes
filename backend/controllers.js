@@ -660,6 +660,7 @@ const createOrder = wrap(async (req, res) => {
         giftApplied,
       ]
     );
+    await require("./analytics/service").attachOrder(client, id, req.get("x-shoes-session"));
     if (giftCardId && giftApplied > 0) {
       await giftcards.commitRedemption(client, {
         giftCardId,

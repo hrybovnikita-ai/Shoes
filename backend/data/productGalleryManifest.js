@@ -47,6 +47,7 @@ function fileHash(filePath) {
 }
 
 function discoverGalleryFromDisk(slug) {
+  if (typeof slug !== "string" || !/^[a-z0-9-]+$/i.test(slug)) return [];
   const dir = path.join(GALLERIES_ROOT, slug);
   if (!fs.existsSync(dir)) return [];
   const items = [];

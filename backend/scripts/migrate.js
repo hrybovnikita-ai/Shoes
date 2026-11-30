@@ -7,6 +7,15 @@
 //   npm run seed                insert the demo catalog (ON CONFLICT DO NOTHING)
 require("dotenv").config({ quiet: true });
 
+if (process.env.DATABASE_URL_UNPOOLED) process.env.DATABASE_URL = process.env.DATABASE_URL_UNPOOLED;
+else if (process.env.DATABASE_URL) {
+  const url = new URL(process.env.DATABASE_URL);
+  if (url.hostname.endsWith('.neon.tech')) {
+    url.hostname = url.hostname.replace('-pooler.', '.');
+    process.env.DATABASE_URL = url.toString();
+  }
+}
+
 const { pool, seedProducts } = require("../db");
 const { migrate, status } = require("../lib/migrate");
 

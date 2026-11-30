@@ -67,6 +67,11 @@ export function ForYouRow(props) {
   );
 }
 
+export function TrendingRow(props) {
+  const fetcher = useCallback(() => shoesAPI.getTrendingProducts({limit:8}),[]);
+  return <RecommendationRow title="Trending now" eyebrow="COMMUNITY FAVORITES" fetcher={fetcher} {...props} />;
+}
+
 export function SimilarRow({ productId, ...props }) {
   const fetcher = useCallback(() => shoesAPI.getSimilarProducts(productId, { limit: 8 }), [productId]);
   return (

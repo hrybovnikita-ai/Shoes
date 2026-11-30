@@ -1,3 +1,4 @@
+import { getAnalyticsSession } from "./lib/analyticsSession";
 import { searchHeaders } from "./lib/searchDevice";
 
 const API_URL = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
@@ -34,6 +35,7 @@ async function request(path, { token, headers, signal, ...options } = {}) {
       headers: {
         Accept: "application/json",
         ...searchHeaders(),
+        "x-shoes-session": getAnalyticsSession(),
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...authHeaders(token),
         ...headers,
@@ -285,6 +287,15 @@ export const shoesAPI = {
       ...rest,
     });
   },
+
+  trackAnalytics: (event) => request('/events/analytics', {method:'POST',body:json(event)}),
+  getSalesAnalytics: (filters,token,opts={}) => request(`/admin/analytics?${new URLSearchParams(filters)}`,{token,...opts}),
+  exportSalesAnalytics: async (filters,token) => {
+    const response = await fetch(`${API_URL}/admin/analytics/export?${new URLSearchParams(filters)}`,{headers:authHeaders(token)});
+    if (!response.ok) throw new ApiError('Could not export analytics',response.status);
+    return response.blob();
+  },
+  getTrendingProducts: (opts={}) => request(`/recommendations/trending?limit=${opts.limit || 8}`,opts),
 
   recordProductView: (productId, token, opts) =>
     request("/events/product-view", {

@@ -21,6 +21,9 @@ backend/qa/artifacts/
 .audit-commons/
 backend/.image-staging/
 e2e-last-run.log
+backend/analytics-test.log
+backend/full-test-result.log
+backend/*.log
 e2e/*.png
 e2e/test-results/
 .vercel

@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "./auth/AuthContext";
 import { shoesAPI } from "./api";
 import ProductCarousel from "./components/ProductCarousel";
 import ProductGallery from "./components/ProductGallery";
@@ -20,6 +21,7 @@ import "./styles/product-responsive.css";
 import "./components/recommendation-glass.css";
 
 function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorites = [], onFavorite, onOpen, onQuickView, recent = [] }) {
+  const { user, getToken } = useAuth();
   const navigate = useNavigate();
   const { id } = useParams();
   const product = products.find((item) => String(item.id) === String(id));
@@ -44,9 +46,12 @@ function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorit
   useEffect(() => {
     if (!product?.fromApi) return undefined;
     const controller = new AbortController();
-    shoesAPI.recordProductView(product.id, undefined, { signal: controller.signal }).catch(() => {});
+    (async () => {
+      const token = await getToken();
+      if (!controller.signal.aborted) await shoesAPI.recordProductView(product.id, token, { signal: controller.signal });
+    })().catch(() => {});
     return () => controller.abort();
-  }, [product?.id, product?.fromApi]);
+  }, [product?.id, product?.fromApi, user?.id, user?.uid, getToken]);
 
   useEffect(() => {
     if (!product?.fromApi) return undefined;

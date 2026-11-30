@@ -10,7 +10,9 @@ import AdminReturnsPanel from "../admin/AdminReturnsPanel";
 import AdminWarehousePanel from "../admin/AdminWarehousePanel";
 import AdminSecurityPanel from "../admin/AdminSecurityPanel";
 import AdminPlatformPanel from "../admin/AdminPlatformPanel";
+import AnalyticsPanel from "../admin/AnalyticsPanel";
 const sections = [
+  "Analytics",
   "Overview",
   "Products",
   "Inventory",
@@ -217,6 +219,7 @@ export default function AdminDashboard() {
           </>
         )}
 
+        {section === "Analytics" && <AnalyticsPanel />}
         {section === "Inventory" && <AdminCommerce />}
         {section === "Warehouse" && <AdminWarehousePanel />}
         {section === "Platform" && <AdminPlatformPanel />}

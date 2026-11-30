@@ -188,6 +188,7 @@ app.use("/api/admin", require("./platform/advanced-routes"));
 // products, reviews, checkout, orders,
 // account and other registered routes.
 
+app.use("/api", require("./analytics/routes"));
 app.use("/api", require("./commerce/routes"));
 app.use("/api", require("./customizer/routes"));
 app.use("/api", require("./tracking/routes"));

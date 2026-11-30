@@ -51,7 +51,7 @@ router.get(
     const products = await recommendations.scoreProducts({
       userId: req.user?.id,
       deviceKey: deviceKey(req),
-      limit: Number(req.query.limit) || 12,
+      limit: req.query.limit ?? 12,
       excludeIds: exclude,
     });
     res.json({ success: true, products, engine: "local" });
@@ -62,10 +62,14 @@ router.get(
   "/recommendations/similar/:productId",
   read,
   wrap(async (req, res) => {
-    const products = await recommendations.similarProducts(id(req.params.productId), Number(req.query.limit) || 8);
+    const products = await recommendations.similarProducts(id(req.params.productId), req.query.limit ?? 8);
     res.json({ success: true, products, engine: "local" });
   })
 );
+
+router.get('/recommendations/trending', read, wrap(async(req,res)=>{
+  res.json({success:true,products:await recommendations.trendingProducts(req.query.limit ?? 12),engine:'local'});
+}));
 
 router.get(
   "/me/gift-cards",

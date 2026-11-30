@@ -12,6 +12,7 @@
     "qa:security": "npm run qa:security --prefix backend",
     "qa:all": "npm run qa:all --prefix backend",
     "lint:frontend": "npm run lint --prefix frontend",
-    "build:frontend": "npm run build --prefix frontend"
+    "build:frontend": "npm run build --prefix frontend",
+    "test:frontend": "npm test --prefix frontend"
   }
 }

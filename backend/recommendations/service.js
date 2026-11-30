@@ -1,8 +1,6 @@
 "use strict";
 
 const { pool, productRow } = require("../db");
-const searchInsights = require("../commerce/searchInsights");
-const cache = require("../cache/service");
 
 async function viewsReady() {
   const { rows } = await pool.query("SELECT to_regclass('public.shoes_product_views') AS t");
@@ -14,7 +12,7 @@ async function recordView({ productId, userId, deviceKey }) {
   const pid = Number(productId);
   if (!Number.isInteger(pid) || pid < 1) return { recorded: false };
   await pool.query(
-    `INSERT INTO shoes_product_views (user_id, device_key, product_id) VALUES ($1,$2,$3)`,
+    `INSERT INTO shoes_product_views (user_id, device_key, product_id) SELECT $1,$2,id FROM shoes_products WHERE id=$3`,
     [userId || null, deviceKey || null, pid]
   );
   if (userId) {
@@ -51,137 +49,70 @@ async function recordView({ productId, userId, deviceKey }) {
   return { recorded: true };
 }
 
-async function gatherSignals(userId, deviceKey) {
-  const favoriteIds = [];
-  const viewIds = [];
-  const purchaseBrands = new Map();
-  const purchaseCategories = new Map();
-
-  if (userId) {
-    const [fav, views, orders, prefs] = await Promise.all([
-      pool.query("SELECT product_id FROM shoes_favorites WHERE user_id = $1", [userId]),
-      pool.query(
-        `SELECT product_id FROM (
-           SELECT product_id, MAX(viewed_at) AS last_at
-           FROM shoes_product_views WHERE user_id = $1
-           GROUP BY product_id
-           ORDER BY last_at DESC LIMIT 24
-         ) v`,
-        [userId]
-      ).catch(() => ({ rows: [] })),
-      pool.query(
-        `SELECT items FROM shoes_orders WHERE user_id = $1 AND status IN ('DEMO_CONFIRMED','PAID') ORDER BY created_at DESC LIMIT 20`,
-        [userId]
-      ),
-      pool.query("SELECT brands, categories FROM shoes_user_style_preferences WHERE user_id = $1", [userId]),
-    ]);
-    favoriteIds.push(...fav.rows.map((r) => r.product_id));
-    viewIds.push(...views.rows.map((r) => r.product_id));
-    for (const row of orders.rows) {
-      const items = Array.isArray(row.items) ? row.items : JSON.parse(row.items || "[]");
-      for (const item of items) {
-        if (item.brand) purchaseBrands.set(item.brand, (purchaseBrands.get(item.brand) || 0) + 1);
-        if (item.category) purchaseCategories.set(item.category, (purchaseCategories.get(item.category) || 0) + 1);
-      }
-    }
-    const pref = prefs.rows[0];
-    if (pref) {
-      for (const b of pref.brands || []) purchaseBrands.set(b, (purchaseBrands.get(b) || 0) + 2);
-      for (const c of pref.categories || []) purchaseCategories.set(c, (purchaseCategories.get(c) || 0) + 2);
-    }
-  } else if (deviceKey) {
-    const views = await pool.query(
-      `SELECT product_id FROM (
-         SELECT product_id, MAX(viewed_at) AS last_at
-         FROM shoes_product_views WHERE device_key = $1
-         GROUP BY product_id ORDER BY last_at DESC LIMIT 16
-       ) v`,
-      [deviceKey]
-    );
-    viewIds.push(...views.rows.map((r) => r.product_id));
-  }
-
-  return { favoriteIds, viewIds, purchaseBrands, purchaseCategories };
-}
+// Local, deterministic content ranking. No external model or paid API.
+const { number } = require('../commerce/common');
+const boundedLimit = value => number(value, 1, 24, 'limit', true);
+const trendCTE = `sales AS (
+  SELECT (i->>'id')::int id, SUM((i->>'quantity')::numeric) units
+  FROM shoes_orders o CROSS JOIN LATERAL jsonb_array_elements(o.items) i
+  WHERE o.payment_status='paid' AND o.payment_provider <> 'demo'
+    AND o.paid_at >= NOW()-INTERVAL '30 days' GROUP BY 1
+), views AS (
+  SELECT product_id id, COUNT(DISTINCT COALESCE(user_id::text,device_key)) viewers
+  FROM shoes_product_views WHERE viewed_at >= NOW()-INTERVAL '7 days' GROUP BY 1
+)`;
 
 async function scoreProducts({ userId, deviceKey, limit = 12, excludeIds = [] }) {
-  const cacheKey = `${userId || "anon"}:${deviceKey || "none"}:${excludeIds.join(",")}:${limit}`;
-  return cache.cachedRecommendations(cacheKey, () => scoreProductsUncached({ userId, deviceKey, limit, excludeIds }));
-}
-
-async function scoreProductsUncached({ userId, deviceKey, limit = 12, excludeIds = [] }) {
-  const { favoriteIds, viewIds, purchaseBrands, purchaseCategories } = await gatherSignals(userId, deviceKey);
-  const exclude = new Set(excludeIds.map(Number));
-
-  const { rows } = await pool.query(
-    `SELECT p.*, COALESCE(s.units, 0)::int AS units_sold
-     FROM shoes_products p
-     LEFT JOIN (
-       SELECT (i->>'id')::int AS id, SUM((i->>'quantity')::int) units
-       FROM shoes_orders o, jsonb_array_elements(o.items) i
-       WHERE o.status IN ('DEMO_CONFIRMED','PAID')
-       GROUP BY 1
-     ) s ON s.id = p.id
-     WHERE p.stock > 0
-     ORDER BY p.id
-     LIMIT 500`
-  );
-
-  const seedIds = [...new Set([...favoriteIds, ...viewIds])].filter((id) => !exclude.has(id));
-  const seedMeta = new Map();
-  if (seedIds.length) {
-    const metaRows = await pool.query("SELECT id, brand, category FROM shoes_products WHERE id = ANY($1::int[])", [
-      seedIds,
-    ]);
-    for (const r of metaRows.rows) seedMeta.set(r.id, r);
-  }
-
-  const scored = rows
-    .filter((p) => !exclude.has(p.id))
-    .map((p) => {
-      let score = Number(p.rating) || 0;
-      score += Math.min(3, (Number(p.units_sold) || 0) / 20);
-      if (favoriteIds.includes(p.id)) score += 5;
-      if (viewIds.includes(p.id)) score += 3;
-      score += (purchaseBrands.get(p.brand) || 0) * 1.5;
-      score += (purchaseCategories.get(p.category) || 0) * 1.2;
-      for (const id of seedIds) {
-        const seed = seedMeta.get(id);
-        if (!seed) continue;
-        if (seed.brand === p.brand) score += 1.2;
-        if (seed.category === p.category) score += 0.8;
-      }
-      return { p, score };
-    })
-    .sort((a, b) => b.score - a.score || a.p.id - b.p.id)
-  ;
-
-  const popular = await searchInsights.popularSearches({ limit: 3 });
-  for (const pop of popular) {
-    for (const entry of scored) {
-      if (entry.p.name.toLowerCase().includes(pop.query) || entry.p.brand.toLowerCase().includes(pop.query)) {
-        entry.score += 0.5;
-      }
-    }
-  }
-
-  scored.sort((a, b) => b.score - a.score || a.p.id - b.p.id);
-
-  return scored.slice(0, limit).map((s) => productRow(s.p));
-}
-
-async function similarProducts(productId, limit = 8) {
-  const id = Number(productId);
-  const base = (await pool.query("SELECT * FROM shoes_products WHERE id = $1", [id])).rows[0];
-  if (!base) return [];
-  const { rows } = await pool.query(
-    `SELECT p.* FROM shoes_products p
-     WHERE p.id <> $1 AND p.stock > 0
-     ORDER BY (p.category = $2)::int * 3 + (p.brand = $3)::int * 2 + ABS(p.price - $4) ASC, p.rating DESC, p.id
-     LIMIT $5`,
-    [id, base.category, base.brand, base.price, Math.min(limit, 20)]
-  );
+  limit = boundedLimit(limit);
+  const { rows } = await pool.query(`WITH ${trendCTE},
+    signals AS (
+      SELECT product_id id,6::numeric weight FROM shoes_favorites WHERE user_id=$1
+      UNION ALL
+      SELECT product_id, LEAST(COUNT(*),4)::numeric FROM shoes_product_views
+        WHERE (($1::bigint IS NOT NULL AND user_id=$1) OR ($1::bigint IS NULL AND device_key=$2))
+        AND viewed_at >= NOW()-INTERVAL '90 days' GROUP BY product_id
+      UNION ALL
+      SELECT (i->>'id')::int,10::numeric FROM shoes_orders o CROSS JOIN LATERAL jsonb_array_elements(o.items) i
+        WHERE o.user_id=$1 AND o.payment_status='paid' AND o.payment_provider <> 'demo'
+        AND o.paid_at >= NOW()-INTERVAL '365 days'
+    ), seeds AS (
+      SELECT p.*,LEAST(SUM(s.weight),20) weight FROM signals s JOIN shoes_products p ON p.id=s.id GROUP BY p.id
+    ), profile AS (
+      SELECT p.id, SUM(s.weight * (
+        CASE WHEN p.brand=s.brand THEN 3 ELSE 0 END +
+        CASE WHEN p.category=s.category THEN 3 ELSE 0 END +
+        CASE WHEN p.style IS NOT NULL AND p.style=s.style THEN 2 ELSE 0 END +
+        CASE WHEN p.color IS NOT NULL AND p.color=s.color THEN 1 ELSE 0 END +
+        1/(1+ABS(p.price-s.price)/GREATEST(s.price,1))
+      )) / GREATEST(SUM(s.weight),1) score
+      FROM shoes_products p CROSS JOIN seeds s WHERE p.stock>0 GROUP BY p.id
+    )
+    SELECT p.* FROM shoes_products p LEFT JOIN profile r ON r.id=p.id
+      LEFT JOIN sales s ON s.id=p.id LEFT JOIN views v ON v.id=p.id
+    WHERE p.stock>0 AND NOT(p.id=ANY($3::int[]))
+    ORDER BY COALESCE(r.score,0)*10 + LN(1+COALESCE(s.units,0))*2 + LN(1+COALESCE(v.viewers,0)) + COALESCE(p.rating,0)/5 DESC,p.id
+    LIMIT $4`, [userId || null, deviceKey || null, excludeIds.slice(0,100), limit]);
   return rows.map(productRow);
 }
 
-module.exports = { recordView, scoreProducts, similarProducts };
+async function similarProducts(productId, limit = 8) {
+  const { rows } = await pool.query(`SELECT p.* FROM shoes_products p JOIN shoes_products b ON b.id=$1
+    WHERE p.id<>b.id AND p.stock>0
+    ORDER BY (
+      CASE WHEN p.category=b.category THEN 3 ELSE 0 END +
+      CASE WHEN p.brand=b.brand THEN 2 ELSE 0 END +
+      CASE WHEN p.style IS NOT NULL AND p.style=b.style THEN 2 ELSE 0 END +
+      CASE WHEN p.color IS NOT NULL AND p.color=b.color THEN 1 ELSE 0 END +
+      1/(1+ABS(p.price-b.price)/GREATEST(b.price,1))
+    ) DESC,p.rating DESC NULLS LAST,p.id LIMIT $2`, [productId,boundedLimit(limit)]);
+  return rows.map(productRow);
+}
+
+async function trendingProducts(limit = 12) {
+  const { rows } = await pool.query(`WITH ${trendCTE}
+    SELECT p.* FROM shoes_products p LEFT JOIN sales s ON s.id=p.id LEFT JOIN views v ON v.id=p.id
+    WHERE p.stock>0 ORDER BY LN(1+COALESCE(s.units,0))*2 + LN(1+COALESCE(v.viewers,0)) DESC,
+    p.rating DESC NULLS LAST,p.id LIMIT $1`, [boundedLimit(limit)]);
+  return rows.map(productRow);
+}
+module.exports = { recordView, scoreProducts, similarProducts, trendingProducts, boundedLimit };

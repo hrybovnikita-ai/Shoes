@@ -6,7 +6,7 @@ import { shoesAPI } from "../api";
 import { ProductGridSkeleton } from "../components/Skeleton";
 import { brandFilters, categories, genders } from "../data/catalog";
 import useDocumentMeta from "../hooks/useDocumentMeta";
-import { ForYouRow } from "../components/RecommendationRow";
+import { ForYouRow, TrendingRow } from "../components/RecommendationRow";
 import PromotionalSneakerCarousel from "../components/PromotionalSneakerCarousel";
 import HomeFeatureCards from "../components/HomeFeatureCards";
 import RotatingHeroImage from "../components/RotatingHeroImage";
@@ -257,7 +257,10 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
       {onHome && <PromotionalSneakerCarousel slides={daily.promoSlides} />}
 
       {location.pathname === "/" && (
+        <>
         <ForYouRow cardProps={cardProps} />
+        <TrendingRow cardProps={cardProps} />
+        </>
       )}
 
       <HomeFeatureCards />

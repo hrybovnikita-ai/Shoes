@@ -8,6 +8,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 
+import { navigationEvent } from "./lib/analyticsSession";
 import { shoesAPI } from "./api";
 import { useAuth } from "./auth/AuthContext";
 
@@ -203,6 +204,12 @@ function RequireAdmin({ children }) {
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    if (location.pathname.startsWith('/admin')) return;
+    shoesAPI.trackAnalytics(navigationEvent(location.key,'page_view')).catch(()=>{});
+    if (location.pathname === '/checkout') shoesAPI.trackAnalytics(navigationEvent(location.key,'checkout_start')).catch(()=>{});
+  },[location.key,location.pathname]);
 
   const { notify } = useToast();
 
