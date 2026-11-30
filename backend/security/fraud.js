@@ -3,6 +3,7 @@
 const { pool } = require("../db");
 const { clientIp } = require("../lib/rateLimit");
 const audit = require("./audit");
+const fraudCases = require("../fraud/service");
 
 async function assessOrder(req, { items = [], customer = {}, userId = null }) {
   const ip = clientIp(req);
@@ -41,7 +42,17 @@ async function assessOrder(req, { items = [], customer = {}, userId = null }) {
     });
   }
 
-  return { allowed: severity !== "high", flags, severity };
+  const base = { allowed: severity !== "high", flags, severity, ip };
+  const extended = await fraudCases.assessExtended(req, { ...base, email: customer.email });
+  if (extended.riskScore >= 25 && extended.flags.length) {
+    await fraudCases.openCase({ orderId: null, userId, ip, flags: extended.flags });
+  }
+  return {
+    allowed: extended.allowed,
+    flags: extended.flags,
+    severity: extended.severity,
+    riskScore: extended.riskScore,
+  };
 }
 
 module.exports = { assessOrder };

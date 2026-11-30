@@ -9,6 +9,10 @@ import AdminSupportPanel from "../admin/AdminSupportPanel";
 import AdminReturnsPanel from "../admin/AdminReturnsPanel";
 import AdminWarehousePanel from "../admin/AdminWarehousePanel";
 import AdminSecurityPanel from "../admin/AdminSecurityPanel";
+import AdminSystemsPanel from "../admin/AdminSystemsPanel";
+import AdminCommunityPanel from "../admin/AdminCommunityPanel";
+import AdminDropsPanel from "../admin/AdminDropsPanel";
+import AdminSafetyPanel from "../admin/AdminSafetyPanel";
 import AdminPlatformPanel from "../admin/AdminPlatformPanel";
 import AnalyticsPanel from "../admin/AnalyticsPanel";
 const sections = [
@@ -20,8 +24,12 @@ const sections = [
   "Platform",
   "Orders",
   "Returns",
+  "Community",
+  "Drops",
+  "Safety",
   "Tracking",
   "Security",
+  "Systems",
   "Support",
   "Users",
 ];
@@ -224,6 +232,7 @@ export default function AdminDashboard() {
         {section === "Warehouse" && <AdminWarehousePanel />}
         {section === "Platform" && <AdminPlatformPanel />}
         {section === "Security" && <AdminSecurityPanel />}
+        {section === "Systems" && <AdminSystemsPanel />}
         {section === "Products" && (
           <div className="admin-panel">
             <div className="admin-panel-header">
@@ -329,6 +338,9 @@ export default function AdminDashboard() {
         )}
 
         {section === "Returns" && <AdminReturnsPanel />}
+        {section === "Community" && <AdminCommunityPanel />}
+        {section === "Drops" && <AdminDropsPanel />}
+        {section === "Safety" && <AdminSafetyPanel />}
 
         {section === "Support" && <AdminSupportPanel />}
 

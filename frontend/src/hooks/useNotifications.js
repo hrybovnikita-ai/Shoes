@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { shoesAPI } from "../api";
-
-function socketUrl() {
-  if (import.meta.env.VITE_SOCKET_URL) return import.meta.env.VITE_SOCKET_URL;
-  const fromApi = import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, "");
-  if (fromApi) return fromApi;
-  if (import.meta.env.DEV) return "http://localhost:5000";
-  return typeof window !== "undefined" ? window.location.origin : "";
-}
+import { socketUrl } from "../lib/socketUrl";
 
 const POLL_MS = 25_000;
 

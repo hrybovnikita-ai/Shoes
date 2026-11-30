@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Bell } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import useNotifications from "../hooks/useNotifications";
@@ -63,9 +64,7 @@ export default function NotificationBell() {
         data-testid="notification-bell"
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="notif-bell-icon" aria-hidden="true">
-          🔔
-        </span>
+        <Bell className="notif-bell-icon" size={20} strokeWidth={1.8} aria-hidden />
         {unreadCount > 0 ? <span className="notif-bell-badge">{unreadCount > 9 ? "9+" : unreadCount}</span> : null}
         <span className="sr-only">Notifications</span>
       </button>

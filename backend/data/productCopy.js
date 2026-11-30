@@ -780,6 +780,50 @@ const PRODUCT_COPY = {
       "design": "Hyper violet upper with black Swoosh and BOOK tongue branding.",
       "use": "Pickup runs, indoor courts, and purple-forward street fits."
     }
+  },
+  "79": {
+    "shortIntro": "Reebok Classic Leather Legacy FY7429 — Dynamic Blue ripstop with red eyestay and yellow vector stripes.",
+    "description":
+      "Official colorway Dynamic Blue / Horizon Blue / Instinct Red (FY7429). The Classic Leather Legacy revives late-70s Aztec cues: bright blue nylon, suede toe and heel overlays, Instinct Red leather at the eyestay, and stacked yellow-and-white vector stripes above a sculptural white EVA midsole. Black and yellow lug rubber completes the retro runner silhouette. Demo photography is user-supplied reference imagery for this SHOES catalog listing.",
+    "featureHighlights": {
+      "materials": "Ripstop textile, suede, leather vector overlays, EVA midsole",
+      "comfort": "Foam wedge midsole for all-day walkable cushioning.",
+      "design": "Blue / red / yellow color blocking with exaggerated heel flare.",
+      "use": "Lifestyle fits, campus wear, and archive runner collectors."
+    }
+  },
+  "80": {
+    "shortIntro": "Reebok Classic Leather Legacy AZ H68650 in Core Black triple-black stealth.",
+    "description":
+      "Style H68650 Core Black — water-repellent recycled nylon base, tonal suede overlays, and matte black leather vector stripes on the streamlined Legacy AZ chassis. Molded TPU heel clip and die-cut EVA keep the look monolithic while staying lightweight. Demo product imagery supplied for accurate color matching in the SHOES storefront.",
+    "featureHighlights": {
+      "materials": "Recycled nylon, suede, synthetic leather, TPU heel clip",
+      "comfort": "Die-cut EVA with low-profile everyday cushioning.",
+      "design": "Triple black palette with angular AZ heel geometry.",
+      "use": "Minimal streetwear, travel, and tonal outfits."
+    }
+  },
+  "81": {
+    "shortIntro": "Reebok Classic Leather Legacy FY7435 — white ripstop with ice vector tones and Orange Flare laces.",
+    "description":
+      "Women’s White Orange Flare (FY7435): White / Orange Flare / Digital Glow. Ice-toned Reebok vector stripes sit over grey suede toe reinforcement, while Orange Flare laces and heel outsole accents pop against the sculpted white EVA midsole. Ripstop panels add texture without extra weight. Catalog photo matches the supplied reference sample.",
+    "featureHighlights": {
+      "materials": "Ripstop mesh, suede toe, EVA wedge, rubber heel plug",
+      "comfort": "Foam tongue and lightweight legacy cushioning.",
+      "design": "White / ice blue vector with orange lace and heel flare.",
+      "use": "Daily lifestyle, spring outfits, and pastel street fits."
+    }
+  },
+  "82": {
+    "shortIntro": "Reebok Classic Leather Legacy AZ G55277 — grey nylon, black suede, solar gold branding.",
+    "description":
+      "Sepia / Stucco / Solar Gold (G55277) on the sustainable Legacy AZ build with 30%+ recycled content. Cool grey ripstop pairs with black suede mudguard and vector overlays, while metallic gold Reebok window branding and heel tab elevate the retro runner story. Demo listing uses provided grey / black / gold reference photography.",
+    "featureHighlights": {
+      "materials": "Nylon ripstop, suede overlays, die-cut EVA, rubber outsole",
+      "comfort": "Lightweight AZ platform for urban mileage.",
+      "design": "Grey base with black structure and solar gold accents.",
+      "use": "Versatile neutral rotation with metallic detail."
+    }
   }
 };
 

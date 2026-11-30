@@ -2,6 +2,9 @@ export const PRIMARY_NAV = [
   { label: "Home", to: "/" },
   { label: "Shop", to: "/shop" },
   { label: "Categories", to: "/categories" },
+  { label: "Community", to: "/community" },
+  { label: "Drops", to: "/drops" },
+  { label: "Swap", to: "/swap" },
   { label: "About", to: "/about" },
 ];
 

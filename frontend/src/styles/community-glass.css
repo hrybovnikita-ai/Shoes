@@ -1,0 +1,185 @@
+.community-page {
+  width: min(100%, var(--container-wide, var(--container-max, 1120px)));
+  max-width: 100%;
+  margin: 0 auto;
+  padding: clamp(20px, 2.5vw, 36px) max(var(--container-pad, 18px), env(safe-area-inset-left), env(safe-area-inset-right))
+    clamp(48px, 5vw, 80px);
+  box-sizing: border-box;
+}
+
+.community-hero {
+  padding: 28px 24px;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(145deg, rgba(155, 77, 255, 0.14), rgba(0, 0, 0, 0.35) 52%, rgba(182, 255, 0, 0.08));
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  margin-bottom: 22px;
+}
+
+.community-hero h1 {
+  margin: 8px 0 6px;
+}
+
+.community-hero .eyebrow {
+  color: #b6ff00;
+  letter-spacing: 0.14em;
+  font-size: 0.72rem;
+}
+
+.community-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0 20px;
+}
+
+.community-toolbar input[type="search"] {
+  flex: 1 1 220px;
+  min-width: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.28);
+  padding: 10px 16px;
+  color: inherit;
+}
+
+.community-layout {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .community-layout {
+    grid-template-columns: minmax(0, 1.6fr) minmax(240px, 0.8fr);
+  }
+}
+
+.community-composer,
+.community-post-card,
+.community-side-card {
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.community-composer textarea {
+  width: 100%;
+  min-height: 88px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.22);
+  padding: 10px 12px;
+  color: inherit;
+  resize: vertical;
+}
+
+.community-post-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.community-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(182, 255, 0, 0.35);
+}
+
+.community-avatar.fallback {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #9b4dff, #b6ff00);
+  color: #0b0b0b;
+  font-weight: 700;
+}
+
+.community-post-image {
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  border-radius: 16px;
+  margin: 10px 0;
+  border: 1px solid rgba(155, 77, 255, 0.25);
+}
+
+.community-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.community-actions button,
+.community-toolbar button,
+.community-composer button {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.community-actions button:hover,
+.community-toolbar button:hover {
+  border-color: #9b4dff;
+  box-shadow: 0 0 0 1px rgba(155, 77, 255, 0.25);
+}
+
+.community-actions button.is-on {
+  border-color: #b6ff00;
+  color: #b6ff00;
+}
+
+.community-comments {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: grid;
+  gap: 8px;
+}
+
+.community-comment-form {
+  display: flex;
+  gap: 8px;
+}
+
+.community-comment-form input {
+  flex: 1;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+  padding: 8px 12px;
+  color: inherit;
+}
+
+.community-side-card h3 {
+  margin-top: 0;
+  color: #b6ff00;
+  font-size: 0.95rem;
+}
+
+.community-trend-item {
+  display: block;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.9rem;
+}
+
+:root[data-theme="light"] .community-composer,
+:root[data-theme="light"] .community-post-card,
+:root[data-theme="light"] .community-side-card,
+:root[data-theme="light"] .community-hero {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(0, 0, 0, 0.08);
+}

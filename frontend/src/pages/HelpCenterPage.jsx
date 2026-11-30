@@ -1,4 +1,4 @@
-import { LifeBuoy, MessageCircle, Package, Ruler, Star } from "lucide-react";
+import { LifeBuoy, MessageCircle, Package, Ruler, Shield, Star } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import useDocumentMeta from "../hooks/useDocumentMeta";
 import { openLiveSupport } from "../support/openLiveSupport";
@@ -58,6 +58,9 @@ export default function HelpCenterPage() {
         </a>
         <a href="/about" onClick={(e) => { e.preventDefault(); navigate("/about"); }}>
           <LifeBuoy size={18} aria-hidden="true" /> About SHOES
+        </a>
+        <a href="/safety" onClick={(e) => { e.preventDefault(); navigate("/safety"); }}>
+          <Shield size={18} aria-hidden="true" /> Trust &amp; safety
         </a>
       </div>
 

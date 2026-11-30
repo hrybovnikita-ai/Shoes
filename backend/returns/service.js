@@ -6,6 +6,8 @@ const { CommerceError, text, number, transaction } = require("../commerce/common
 const inventory = require("../commerce/inventory");
 const email = require("../email");
 const outbox = require("../events/outbox");
+const audit = require("../audit/general");
+const fraudCases = require("../fraud/service");
 
 const RETURN_WINDOW_DAYS = 30;
 const REASONS = new Set([
@@ -33,12 +35,30 @@ function sanitizePhotos(photos) {
   return list.filter((p) => typeof p === "string" && PHOTO_RE.test(p.trim()));
 }
 
+const ACTIVE_STATUSES = new Set([
+  "pending",
+  "under_review",
+  "approved",
+  "processing",
+  "requested",
+  "received",
+  "approved",
+]);
+
+function displayStatus(status) {
+  if (status === "requested") return "pending";
+  if (status === "received") return "processing";
+  if (status === "refunded") return "completed";
+  return status;
+}
+
 function mapReturn(row, events = []) {
   return {
     id: row.id,
     orderId: row.order_id,
     type: row.request_type,
-    status: row.status,
+    status: displayStatus(row.status),
+    rawStatus: row.status,
     reason: row.reason,
     description: row.description || "",
     photos: Array.isArray(row.photos)
@@ -52,8 +72,9 @@ function mapReturn(row, events = []) {
     adminNote: row.admin_note || "",
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
+    exchangeMeta: row.exchange_meta || {},
     timeline: events.map((e) => ({
-      status: e.status,
+      status: displayStatus(e.status),
       message: e.message || "",
       at: new Date(e.created_at).toISOString(),
     })),
@@ -98,7 +119,7 @@ async function eligibility(orderId, userId) {
   }
   const active = await pool.query(
     `SELECT id, status FROM shoes_return_requests
-     WHERE order_id = $1 AND status NOT IN ('rejected','cancelled','refunded')`,
+     WHERE order_id = $1 AND status NOT IN ('rejected','cancelled','completed','refunded')`,
     [orderId]
   );
   if (active.rowCount) {
@@ -158,10 +179,26 @@ async function createRequest(user, body) {
   assertEligible(order);
 
   const existing = await pool.query(
-    `SELECT id FROM shoes_return_requests WHERE order_id = $1 AND status NOT IN ('rejected','cancelled','refunded')`,
+    `SELECT id FROM shoes_return_requests WHERE order_id = $1 AND status NOT IN ('rejected','cancelled','completed','refunded')`,
     [orderId]
   );
   if (existing.rowCount) throw new CommerceError("A return request already exists for this order", 409);
+
+  const exchangeMeta =
+    requestType === "exchange"
+      ? {
+          targetSize: body.exchangeSize != null ? Number(body.exchangeSize) : null,
+          targetProductId: body.exchangeProductId != null ? Number(body.exchangeProductId) : null,
+          notes: body.exchangeNotes ? text(body.exchangeNotes, 500, "notes") : "",
+        }
+      : {};
+
+  if (requestType === "exchange") {
+    const size = exchangeMeta.targetSize;
+    if (!Number.isInteger(size) || size < 35 || size > 48) {
+      throw new CommerceError("Select a valid EU exchange size");
+    }
+  }
 
   const items = pickItems(order, body.items);
   const id = returnId();
@@ -170,8 +207,8 @@ async function createRequest(user, body) {
   await transaction(pool, async (db) => {
     await db.query(
       `INSERT INTO shoes_return_requests
-        (id, order_id, user_id, request_type, status, reason, description, photos, items, refund_amount, refund_status)
-       VALUES ($1,$2,$3,$4,'requested',$5,$6,$7,$8,$9,$10)`,
+        (id, order_id, user_id, request_type, status, reason, description, photos, items, refund_amount, refund_status, exchange_meta)
+       VALUES ($1,$2,$3,$4,'pending',$5,$6,$7,$8,$9,$10,$11)`,
       [
         id,
         orderId,
@@ -183,13 +220,29 @@ async function createRequest(user, body) {
         JSON.stringify(items),
         refundAmount,
         requestType === "return" ? "pending" : "none",
+        JSON.stringify(exchangeMeta),
       ]
     );
     await db.query(
       `INSERT INTO shoes_return_events (return_id, status, message, actor_user_id)
-       VALUES ($1,'requested',$2,$3)`,
-      [id, "Return request submitted", user.id]
+       VALUES ($1,'pending',$2,$3)`,
+      [id, requestType === "exchange" ? "Exchange request submitted" : "Return request submitted", user.id]
     );
+  });
+
+  await fraudCases.openCase({
+    orderId,
+    userId: user.id,
+    ip: null,
+    flags: [{ code: "return_request", severity: requestType === "exchange" ? "warn" : "info" }],
+  }).catch(() => {});
+  await audit.recordAction({
+    actorUserId: user.id,
+    actorRole: "customer",
+    action: "return.requested",
+    entityType: "return",
+    entityId: id,
+    meta: { orderId, requestType },
   });
 
   const row = (await pool.query("SELECT * FROM shoes_return_requests WHERE id = $1", [id])).rows[0];
@@ -232,7 +285,7 @@ async function cancelForUser(userId, returnId) {
     );
     const row = rows[0];
     if (!row) throw new CommerceError("Return not found", 404);
-    if (!["requested", "approved"].includes(row.status)) {
+    if (!["pending", "requested", "under_review", "approved"].includes(row.status)) {
       throw new CommerceError("This return can no longer be cancelled");
     }
     await db.query(
@@ -308,22 +361,38 @@ async function adminAction(adminUser, returnId, body) {
     orderId = row.order_id;
     nextStatus = row.status;
 
-    if (action === "approve") {
-      if (row.status !== "requested") throw new CommerceError("Only new requests can be approved");
+    if (action === "review") {
+      if (!["pending", "requested"].includes(row.status)) throw new CommerceError("Only new requests can enter review");
+      nextStatus = "under_review";
+      message = message || "Request is under review";
+    } else if (action === "approve") {
+      if (!["pending", "requested", "under_review"].includes(row.status)) {
+        throw new CommerceError("Only pending or in-review requests can be approved");
+      }
       nextStatus = "approved";
-      message = message || "Return approved — follow packing instructions in your account";
+      message = message || "Approved — follow packing instructions in your account";
     } else if (action === "reject") {
-      if (!["requested", "approved"].includes(row.status)) throw new CommerceError("Cannot reject this return");
+      if (!["pending", "requested", "under_review", "approved"].includes(row.status)) {
+        throw new CommerceError("Cannot reject this return");
+      }
       nextStatus = "rejected";
-      message = message || "Return request declined";
-    } else if (action === "mark_received") {
-      if (!["approved", "requested"].includes(row.status)) throw new CommerceError("Return must be approved first");
-      nextStatus = "received";
+      message = message || "Request declined";
+    } else if (action === "mark_received" || action === "mark_processing") {
+      if (!["approved", "under_review"].includes(row.status) && !["approved", "requested"].includes(row.status)) {
+        throw new CommerceError("Return must be approved first");
+      }
+      nextStatus = "processing";
       message = message || "Items received at SHOES warehouse (demo)";
-    } else if (action === "complete_refund") {
-      if (row.status !== "received") throw new CommerceError("Mark items received before completing refund");
-      nextStatus = "refunded";
-      message = message || "Simulated refund issued — no real money moved";
+    } else if (action === "complete_refund" || action === "complete") {
+      if (!["processing", "received", "approved"].includes(row.status)) {
+        throw new CommerceError("Mark processing before completing");
+      }
+      nextStatus = row.request_type === "return" ? "completed" : "completed";
+      message =
+        message ||
+        (row.request_type === "return"
+          ? "Simulated refund issued — no real money moved"
+          : "Exchange completed (demo)");
     } else {
       throw new CommerceError("Unknown admin action");
     }
@@ -333,7 +402,7 @@ async function adminAction(adminUser, returnId, body) {
        SET status = $2,
            admin_note = COALESCE(NULLIF($3, ''), admin_note),
            refund_status = CASE
-             WHEN $2 = 'refunded' AND request_type = 'return' THEN 'simulated'
+             WHEN $2 IN ('completed','refunded') AND request_type = 'return' THEN 'simulated'
              ELSE refund_status
            END,
            updated_at = NOW()
@@ -345,7 +414,7 @@ async function adminAction(adminUser, returnId, body) {
        VALUES ($1,$2,$3,$4)`,
       [returnId, nextStatus, message, adminUser.id]
     );
-    if (action === "complete_refund") {
+    if (action === "complete_refund" || action === "complete") {
       await outbox.publish(db, {
         eventType: "refund.completed",
         aggregateType: "return",
@@ -356,8 +425,16 @@ async function adminAction(adminUser, returnId, body) {
     }
   });
 
-  if (action === "complete_refund") {
+  if (action === "complete_refund" || action === "complete") {
     await restockItems(items);
+    await audit.recordAction({
+      actorUserId: adminUser.id,
+      actorRole: "admin",
+      action: "return.completed",
+      entityType: "return",
+      entityId: returnId,
+      meta: { orderId, restocked: true },
+    });
   }
 
   const updated = (await pool.query("SELECT * FROM shoes_return_requests WHERE id = $1", [returnId])).rows[0];

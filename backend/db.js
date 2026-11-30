@@ -223,8 +223,17 @@ function parseStoredGallery(images, fallbackImage) {
   return { images: enriched.images, gallery: enriched.gallery };
 }
 
+const DEFAULT_CATALOG_SIZES = {
+  eu: [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46],
+  us: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+  uk: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+};
+
 function productRow(p) {
   const colors = parseJsonArray(p.colors);
+  const sizeEu = parseJsonArray(p.size_eu);
+  const sizeUs = parseJsonArray(p.size_us);
+  const sizeUk = parseJsonArray(p.size_uk);
   const stored = parseStoredGallery(p.images, p.image);
   const manifest = enrichProductGallery({ slug: p.slug, image: p.image });
   const gallery = manifest.gallery?.length > 1 ? manifest.gallery : stored.gallery;
@@ -247,9 +256,9 @@ function productRow(p) {
     color: p.color,
     colors: colors.length ? colors : p.color ? [p.color] : [],
     sizes: {
-      eu: parseJsonArray(p.size_eu),
-      us: parseJsonArray(p.size_us),
-      uk: parseJsonArray(p.size_uk),
+      eu: sizeEu.length ? sizeEu : DEFAULT_CATALOG_SIZES.eu,
+      us: sizeUs.length ? sizeUs : DEFAULT_CATALOG_SIZES.us,
+      uk: sizeUk.length ? sizeUk : DEFAULT_CATALOG_SIZES.uk,
     },
     rating: p.rating == null ? null : Number(p.rating),
     stock: p.stock,

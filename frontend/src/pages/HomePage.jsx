@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
-import SearchBox from "../components/SearchBox";
+import CollectionSearchPanel from "../components/CollectionSearchPanel";
 import { shoesAPI } from "../api";
 import { ProductGridSkeleton } from "../components/Skeleton";
 import { brandFilters, categories, genders } from "../data/catalog";
@@ -13,14 +13,6 @@ import RotatingHeroImage from "../components/RotatingHeroImage";
 import useDailyRotation from "../hooks/useDailyRotation";
 import "../components/recommendation-glass.css";
 import "../styles/home-hero.css";
-
-const PRICE_RANGES = {
-  all: { label: "Any price", test: () => true },
-  u100: { label: "Under $100", test: (p) => p < 100 },
-  "100-150": { label: "$100 – $150", test: (p) => p >= 100 && p <= 150 },
-  "150-200": { label: "$150 – $200", test: (p) => p > 150 && p <= 200 },
-  o200: { label: "Over $200", test: (p) => p > 200 },
-};
 
 const PAGE_SIZE = 12;
 
@@ -108,9 +100,16 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
   const sort = Object.hasOwn(SORTS, params.get("sort")) ? params.get("sort") : "featured";
   const [brand, setBrand] = useState("all");
   const [gender, setGender] = useState("all");
-  const [price, setPrice] = useState("all");
   const [inStock, setInStock] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [viewMode, setViewMode] = useState("grid");
+  const products = catalog.products;
+  const priceMaxCap = useMemo(
+    () => Math.ceil(Math.max(300, ...products.map((p) => Number(p.price) || 0))),
+    [products],
+  );
+  const [priceMin, setPriceMin] = useState(0);
+  const [priceMax, setPriceMax] = useState(300);
 
   useDocumentMeta({
     title: location.pathname === "/shop" ? "Shop Sneakers" : undefined,
@@ -130,7 +129,9 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname, location.search]);
 
-  const products = catalog.products;
+  useEffect(() => {
+    setPriceMax((prev) => (prev >= priceMaxCap || prev === 300 ? priceMaxCap : Math.min(prev, priceMaxCap)));
+  }, [priceMaxCap]);
   const brands = useMemo(() => {
     const live = [...new Set(products.map((p) => p.brand))].sort();
     return live.length ? live : brandFilters;
@@ -163,14 +164,16 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
     const controller=new AbortController();
     const timer=setTimeout(async()=>{
       setResults(s=>({...s,loading:true,error:''}));
-      const bounds={all:{},u100:{maxPrice:99.99},'100-150':{minPrice:100,maxPrice:150},'150-200':{minPrice:150.01,maxPrice:200},o200:{minPrice:200.01}}[price];
+      const priceParams = {};
+      if (priceMin > 0) priceParams.minPrice = priceMin;
+      if (priceMax < priceMaxCap) priceParams.maxPrice = priceMax;
       try {
-        const result=await shoesAPI.search({q:search,category,brand,gender,sort,inStock:String(inStock),...bounds,...(size?{size}:{}),...(color?{color}:{}),limit:PAGE_SIZE,offset:page*PAGE_SIZE},{signal:controller.signal});
+        const result=await shoesAPI.search({q:search,category,brand,gender,sort,inStock:String(inStock),...priceParams,...(size?{size}:{}),...(color?{color}:{}),limit:PAGE_SIZE,offset:page*PAGE_SIZE},{signal:controller.signal});
         if(!controller.signal.aborted)setResults({...result,loading:false,error:''});
       }catch(e){if(!controller.signal.aborted)setResults({products:[],loading:false,error:e.message,count:0});}
     },250);
     return()=>{clearTimeout(timer);controller.abort();};
-  },[search,category,brand,gender,sort,inStock,price,size,color,page,retryNonce]);
+  },[search,category,brand,gender,sort,inStock,priceMin,priceMax,priceMaxCap,size,color,page,retryNonce]);
   const filtered=results.products.filter(p=>!favoritesOnly||favorites.includes(p.id)).map(p=>({...p,fromApi:true}));
   const colors=[...new Set([...products.map(p=>p.color),...results.products.flatMap(p=>p.colors||[])])].filter(Boolean).sort();
 
@@ -184,14 +187,71 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
 
   const clearFilters = () => {
     setSearch("");
-    setSize("");setColor("");setPage(0);
+    setSize("");
+    setColor("");
+    setPage(0);
     setBrand("all");
     setGender("all");
-    setPrice("all");
+    setPriceMin(0);
+    setPriceMax(priceMaxCap);
     setInStock(false);
     setFavoritesOnly(false);
     applySort("featured");
     chooseCategory("All");
+  };
+
+  const activeChips = useMemo(() => {
+    const chips = [];
+    if (search.trim()) chips.push({ key: "search", label: `Search: ${search.trim()}` });
+    if (category !== "All") chips.push({ key: "category", label: category });
+    if (favoritesOnly) chips.push({ key: "favorites", label: "Favorites" });
+    if (brand !== "all") chips.push({ key: "brand", label: brand });
+    if (gender !== "all") chips.push({ key: "gender", label: gender });
+    if (size) chips.push({ key: "size", label: `EU ${size}` });
+    if (color) chips.push({ key: "color", label: color });
+    if (priceMin > 0 || priceMax < priceMaxCap) chips.push({ key: "price", label: `$${priceMin}–$${priceMax}` });
+    if (inStock) chips.push({ key: "inStock", label: "In stock" });
+  if (sort !== "featured") chips.push({ key: "sort", label: SORTS[sort] });
+    return chips;
+  }, [search, category, favoritesOnly, brand, gender, size, color, priceMin, priceMax, priceMaxCap, inStock, sort]);
+
+  const removeChip = (key) => {
+    setPage(0);
+    switch (key) {
+      case "search":
+        setSearch("");
+        break;
+      case "category":
+        chooseCategory("All");
+        break;
+      case "favorites":
+        setFavoritesOnly(false);
+        break;
+      case "brand":
+        setBrand("all");
+        break;
+      case "gender":
+        setGender("all");
+        break;
+      case "size":
+        setSize("");
+        break;
+      case "color":
+        setColor("");
+        break;
+      case "price":
+        setPriceMin(0);
+        setPriceMax(priceMaxCap);
+        break;
+      case "inStock":
+        setInStock(false);
+        break;
+      case "sort":
+        applySort("featured");
+        break;
+      default:
+        break;
+    }
   };
 
   const cardProps = (p) => ({ favorite: favorites.includes(p.id), onFavorite, onOpen, onQuickView });
@@ -340,95 +400,84 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
       </section>
 
       <section className="section" id="shop">
-        <div className="section-heading">
-          <div>
-            <div className="eyebrow">CURATED FOR YOU</div>
-            <h2>{favoritesOnly ? "Your Favorites" : category === "All" ? "Our Collection" : category}</h2>
-            <p className="muted">Find your perfect fit from our latest selection.</p>
-          </div>
-          <SearchBox
-            products={products}
-            value={search}
-            onChange={value=>{setPage(0);setSearch(value);}}
-            onPick={(p) => onOpen(p)}
-          />
+        <div className="collection-heading-block">
+          <div className="eyebrow">CURATED FOR YOU</div>
+          <h2 className="collection-title-one-line">
+            {favoritesOnly ? "Your Favorites" : category === "All" ? "Our Collection" : category}
+          </h2>
+          <p className="muted">Discover your next favorite pair.</p>
         </div>
 
-        <div className="filter-bar">
-          <div className="filters" role="group" aria-label="Category">
-            {["All", ...categories.map((c) => c.name)].map((item) => (
-              <button
-                type="button"
-                key={item}
-                className={`filter ${category === item ? "active" : ""}`}
-                aria-pressed={category === item}
-                onClick={() => chooseCategory(item)}
-              >
-                {item}
-              </button>
-            ))}
-            <button
-              type="button"
-              className={`filter ${favoritesOnly ? "active" : ""}`}
-              aria-pressed={favoritesOnly}
-              onClick={() => setFavoritesOnly((v) => !v)}
-            >
-              ♥ Favorites ({favorites.length})
-            </button>
-          </div>
-          <div className="advanced-filters">
-            <label>EU size<select value={size} onChange={e=>{setSize(e.target.value);setPage(0);}}><option value="">All sizes</option>{Array.from({length:11},(_,i)=>36+i).map(s=><option key={s}>{s}</option>)}</select></label>
-            <label>Color<select value={color} onChange={e=>{setColor(e.target.value);setPage(0);}}><option value="">All colors</option>{colors.map(c=><option key={c}>{c}</option>)}</select></label>
-            <label>
-              <span className="sr-only">Brand</span>
-              <select value={brand} onChange={(e) => {setBrand(e.target.value);setPage(0);}} aria-label="Brand">
-                <option value="all">All brands</option>
-                {brands.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="sr-only">Gender</span>
-              <select value={gender} onChange={(e) => {setGender(e.target.value);setPage(0);}} aria-label="Gender">
-                <option value="all">All genders</option>
-                {genders.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="sr-only">Price</span>
-              <select value={price} onChange={(e) => {setPrice(e.target.value);setPage(0);}} aria-label="Price range">
-                {Object.entries(PRICE_RANGES).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="sr-only">Sort</span>
-              <select value={sort} onChange={(e) => applySort(e.target.value)} aria-label="Sort products">
-                {Object.entries(SORTS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="check">
-              <input type="checkbox" checked={inStock} onChange={(e) => {setInStock(e.target.checked);setPage(0);}} /> In stock only
-            </label>
-            <span className="result-count" aria-live="polite">
-              {results.loading ? "Searching…" : `${results.count} products`}
-            </span>
-          </div>
-        </div>
+        <CollectionSearchPanel
+          products={products}
+          search={search}
+          onSearchChange={(value) => {
+            setPage(0);
+            setSearch(value);
+          }}
+          onPickProduct={(p) => onOpen(p)}
+          category={category}
+          onCategory={(item) => {
+            setPage(0);
+            setFavoritesOnly(false);
+            chooseCategory(item);
+          }}
+          favoritesOnly={favoritesOnly}
+          onFavoritesOnly={(on) => {
+            setPage(0);
+            setFavoritesOnly(on);
+          }}
+          favoritesCount={favorites.length}
+          categories={categories}
+          size={size}
+          onSize={(v) => {
+            setPage(0);
+            setSize(v);
+          }}
+          color={color}
+          onColor={(v) => {
+            setPage(0);
+            setColor(v);
+          }}
+          colors={colors}
+          brand={brand}
+          onBrand={(v) => {
+            setPage(0);
+            setBrand(v);
+          }}
+          brands={brands}
+          gender={gender}
+          onGender={(v) => {
+            setPage(0);
+            setGender(v);
+          }}
+          genders={genders}
+          sort={sort}
+          onSort={applySort}
+          sorts={SORTS}
+          priceMin={priceMin}
+          priceMax={priceMax}
+          priceMaxCap={priceMaxCap}
+          onPriceRange={(min, max) => {
+            setPage(0);
+            const lo = Math.min(min, max);
+            const hi = Math.max(min, max);
+            setPriceMin(lo);
+            setPriceMax(hi);
+          }}
+          inStock={inStock}
+          onInStock={(v) => {
+            setPage(0);
+            setInStock(v);
+          }}
+          resultCount={results.count}
+          loading={results.loading}
+          onReset={clearFilters}
+          activeChips={activeChips}
+          onRemoveChip={removeChip}
+          viewMode={viewMode}
+          onViewMode={setViewMode}
+        />
 
         {catalog.offline && (
           <p className="notice" role="status">
@@ -455,7 +504,7 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
             </button>
           </div>
         ) : filtered.length ? (
-          <div className="product-grid" id="catalog-grid">
+          <div className={`product-grid ${viewMode === "list" ? "list-view" : ""}`} id="catalog-grid">
             {filtered.map((p) => (
               <ProductCard key={p.id} product={p} {...cardProps(p)} />
             ))}

@@ -149,7 +149,13 @@ async function tick() {
   const jobs = await processPgJobs(25);
   await promotions.activateScheduled().catch(() => {});
   await cache.snapshotMetrics().catch(() => {});
-  return { events, jobs };
+  let drops = { live: 0, ended: 0, notified: 0 };
+  try {
+    drops = await require("../drops/service").processScheduled();
+  } catch {
+    /* optional schema */
+  }
+  return { events, jobs, drops };
 }
 
 module.exports = { enqueue, processPgJobs, listJobs, tick, schemaReady, runHandler };

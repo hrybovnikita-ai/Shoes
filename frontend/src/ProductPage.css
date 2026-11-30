@@ -1058,6 +1058,10 @@
   gap: 16px;
 }
 
+.shoe-connection-error h1 {
+  color: var(--accent, #b7ff38);
+}
+
 .shoe-product-skeleton .skeleton-photo.tall {
   min-height: 360px;
   border-radius: 20px;

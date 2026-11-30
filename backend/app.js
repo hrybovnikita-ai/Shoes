@@ -34,9 +34,14 @@ assertHandler(adminRoutes, "adminRoutes");
 // EXPRESS APPLICATION
 // ========================================
 
+const { applyHelmet } = require("./lib/helmetConfig");
+const { rejectSqlProbes } = require("./lib/validation");
+const httpErrors = require("./security/httpErrors");
+
 const app = express();
 
 app.disable("x-powered-by");
+applyHelmet(app);
 
 // Set this to the number of trusted reverse proxies
 // in your deployment. Default: one proxy.
@@ -100,7 +105,9 @@ app.use((req, res, next) => {
 // ========================================
 
 app.use(corsMiddleware);
+app.use(httpErrors.trackErrorsMiddleware);
 app.use("/api", require("./lib/guestCookie").guestCookie);
+app.use("/api", rejectSqlProbes);
 
 // ========================================
 // STRIPE WEBHOOK
@@ -180,6 +187,7 @@ app.post(
 
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin", require("./platform/advanced-routes"));
+app.use("/api/admin", require("./routes/systems-admin"));
 
 // ========================================
 // STORE API
@@ -198,6 +206,11 @@ app.use("/api", require("./returns/routes"));
 app.use("/api", require("./platform/routes"));
 app.use("/api", require("./notifications/routes"));
 app.use("/api", require("./rotation/routes"));
+app.use("/api", require("./community/routes"));
+app.use("/api", require("./swap/routes"));
+app.use("/api", require("./drops/routes"));
+app.use("/api", require("./safety/routes"));
+app.use("/api", require("./routes/loyalty"));
 app.use("/api", routes);
 
 // ========================================
@@ -270,6 +283,8 @@ app.use((err, req, res, next) => {
       code: err.code,
     });
 
+    httpErrors.recordStatus(503);
+
     return res.status(503).json({
       success: false,
       code: "SERVICE_UNAVAILABLE",
@@ -278,6 +293,8 @@ app.use((err, req, res, next) => {
       requestId: req.id,
     });
   }
+
+  httpErrors.recordStatus(500);
 
   log.error("http.unhandled", {
     id: req.id,

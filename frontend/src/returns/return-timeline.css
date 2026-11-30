@@ -1,0 +1,18 @@
+.return-timeline-wrap .return-step-dot {
+  border-color: rgba(155, 77, 255, 0.45);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.return-timeline-wrap .return-step-node.complete .return-step-dot {
+  background: linear-gradient(145deg, #b6ff00, #9b4dff);
+  border-color: transparent;
+  color: #0b0b0b;
+}
+
+.return-timeline-wrap .return-step-node.current .return-step-dot {
+  border-color: #b6ff00;
+}
+
+.return-timeline-wrap.vertical {
+  margin-top: 8px;
+}

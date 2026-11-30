@@ -76,11 +76,15 @@ ${trackUrl ? `<p><a href="${esc(trackUrl)}" style="color:#b7ff35">View live trac
 }
 
 const RETURN_LABELS = {
-  requested: "Return requested",
+  pending: "Return submitted",
+  under_review: "Under review",
   approved: "Return approved",
   rejected: "Return declined",
-  received: "Items received",
-  refunded: "Simulated refund complete",
+  processing: "Items processing",
+  completed: "Request completed (demo)",
+  requested: "Return submitted",
+  received: "Items processing",
+  refunded: "Request completed (demo)",
   cancelled: "Return cancelled",
 };
 

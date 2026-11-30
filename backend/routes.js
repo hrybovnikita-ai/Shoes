@@ -46,6 +46,24 @@ router.get("/", c.index);
 
 router.get("/health", c.health);
 
+const healthSvc = require("./health/service");
+const { wrap } = require("./commerce/common");
+
+router.get(
+  "/health/live",
+  wrap(async (req, res) => {
+    res.json({ success: true, ...(await healthSvc.buildLiveness()) });
+  })
+);
+
+router.get(
+  "/health/ready",
+  wrap(async (req, res) => {
+    const readiness = await healthSvc.buildReadiness();
+    res.status(readiness.ready ? 200 : 503).json({ success: readiness.ready, ...readiness });
+  })
+);
+
 router.get("/config", c.config);
 
 // ========================================

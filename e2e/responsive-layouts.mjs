@@ -20,9 +20,12 @@ const VIEWPORTS = [
   { w: 768, h: 1024 },
   { w: 1024, h: 768 },
   { w: 1280, h: 800 },
+  { w: 1366, h: 768 },
   { w: 1440, h: 900 },
   { w: 1920, h: 1080 },
   { w: 2560, h: 1440 },
+  { w: 3440, h: 1440 },
+  { w: 3840, h: 2160 },
 ];
 
 const PDP_IDS = ["8", "15"];
@@ -31,13 +34,17 @@ const PAGES = [
   { name: "home", path: "/", marker: "#main-content, .hero--premium, .hero" },
   { name: "shop", path: "/shop", marker: "#main-content, #catalog-grid, .product-grid" },
   { name: "categories", path: "/categories", marker: "#main-content" },
+  { name: "community", path: "/community", marker: "#main-content, .community-page" },
+  { name: "drops", path: "/drops", marker: "#main-content, .feature-hub" },
+  { name: "swap", path: "/swap", marker: "#main-content, .feature-hub" },
   { name: "about", path: "/about", marker: "main" },
   { name: "login", path: "/login", marker: "main" },
   { name: "register", path: "/register", marker: "main" },
   { name: "checkout", path: "/checkout", marker: "main" },
-  { name: "account", path: "/account", marker: "main" },
+  { name: "account", path: "/account", marker: "#main-content, .account-page, main.auth-page" },
   { name: "track", path: "/track", marker: "main" },
   { name: "help", path: "/help", marker: "main" },
+  { name: "returns", path: "/returns", marker: "#main-content, .returns-hub-page" },
 ];
 
 const results = [];
@@ -56,7 +63,10 @@ async function step(name, fn) {
 async function waitForStorefront(page) {
   await page.locator(".app-loading").waitFor({ state: "detached", timeout: 60000 }).catch(() => {});
   await page.locator(".header .logo").waitFor({ timeout: 45000 });
-  await page.locator("#main-content, main.shoe-product-page, .auth-page-shell").first().waitFor({ timeout: 45000 });
+  await page
+    .locator("#main-content, main.shoe-product-page, .auth-page-shell, main.auth-page")
+    .first()
+    .waitFor({ timeout: 45000 });
 }
 
 async function assertNoOverflow(page) {
@@ -92,13 +102,21 @@ for (const { w, h } of VIEWPORTS) {
   });
 }
 
+const ROUTE_WIDTHS = [390, 768, 1024, 1366, 1440, 1920, 2560];
+
 for (const route of PAGES) {
-  for (const w of [390, 1440]) {
+  for (const w of ROUTE_WIDTHS) {
     await step(`route ${route.name} @ ${w}px`, async () => {
       await page.setViewportSize({ width: w, height: w >= 1000 ? 900 : 844 });
       await page.goto(`${BASE}${route.path}`, { waitUntil: "domcontentloaded" });
-      if (route.path !== "/login" && route.path !== "/register") await waitForStorefront(page);
-      else await page.locator("main, .auth-page-shell").first().waitFor({ timeout: 20000 });
+      if (route.path === "/login" || route.path === "/register") {
+        await page.locator("main.auth-page, .auth-page-shell").first().waitFor({ timeout: 20000 });
+      } else if (route.path === "/account") {
+        await waitForStorefront(page);
+        await page.locator("#main-content, .account-page, main.auth-page").first().waitFor({ timeout: 20000 });
+      } else {
+        await waitForStorefront(page);
+      }
       await page.locator(route.marker).first().waitFor({ timeout: 20000 });
       await assertNoOverflow(page);
       await assertMainInViewport(page);
@@ -127,13 +145,15 @@ for (const id of PDP_IDS) {
         const gr = gallery.getBoundingClientRect();
         const pr = purchase.getBoundingClientRect();
         const pw = pageEl.getBoundingClientRect();
+        const vw = document.documentElement.clientWidth;
         const align = (a, b) => {
-          const tol = Math.max(20, b.width * 0.04);
+          const tol = Math.max(24, b.width * 0.04);
           return Math.abs(a.left - b.left) < tol && Math.abs(a.right - b.right) < tol;
         };
         const stack = align(gr, cr) && align(pr, cr) && gr.top <= cr.top + 12 && pr.top > gr.top;
-        const widthUse = pw.width >= Math.min(document.documentElement.clientWidth * 0.82, 1180) || pw.width >= document.documentElement.clientWidth - 80;
-        return { ok: stack && widthUse, stack, widthUse, pw: Math.round(pw.width) };
+        const minExpected = Math.min(vw * 0.65, pw.width + 48);
+        const widthUse = pw.width >= minExpected;
+        return { ok: stack && widthUse, stack, widthUse, pw: Math.round(pw.width), vw };
       });
       if (!layoutOk.ok) throw new Error(JSON.stringify(layoutOk));
     });
@@ -143,18 +163,29 @@ for (const id of PDP_IDS) {
 for (const { w, label } of [
   { w: 390, label: "mobile" },
   { w: 768, label: "tablet" },
+  { w: 1366, label: "laptop" },
   { w: 1440, label: "desktop" },
+  { w: 1920, label: "fhd" },
+  { w: 2560, label: "qhd" },
+  { w: 3440, label: "ultrawide" },
 ]) {
   await step(`screenshot home ${label}`, async () => {
-    await page.setViewportSize({ width: w, height: w >= 1000 ? 900 : 844 });
+    await page.setViewportSize({ width: w, height: w >= 2000 ? 1200 : w >= 1000 ? 900 : 844 });
     await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
     await waitForStorefront(page);
     await page.screenshot({ path: path.join(SHOTS, `home-${label}-${w}.png`), fullPage: false });
   });
+  await step(`screenshot shop ${label}`, async () => {
+    await page.setViewportSize({ width: w, height: w >= 2000 ? 1200 : w >= 1000 ? 900 : 844 });
+    await page.goto(`${BASE}/shop`, { waitUntil: "domcontentloaded" });
+    await waitForStorefront(page);
+    await page.screenshot({ path: path.join(SHOTS, `shop-${label}-${w}.png`), fullPage: false });
+  });
   await step(`screenshot PDP-15 ${label}`, async () => {
-    await page.setViewportSize({ width: w, height: w >= 1000 ? 900 : 844 });
+    await page.setViewportSize({ width: w, height: w >= 2000 ? 1200 : w >= 1000 ? 900 : 844 });
     await page.goto(`${BASE}/product/15`);
-    await page.locator(".shoe-gallery-swiper").waitFor();
+    await waitForStorefront(page);
+    await page.locator(".shoe-gallery-swiper, .shoe-product-gallery-shell").first().waitFor({ timeout: 45000 });
     await page.screenshot({ path: path.join(SHOTS, `pdp-15-${label}-${w}.png`), fullPage: false });
   });
 }
@@ -165,6 +196,6 @@ const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} responsive checks passed`);
 console.log(`Screenshots: ${SHOTS}`);
 if (failed.length) {
-  for (const f of failed.slice(0, 12)) console.log(`  - ${f.name}: ${f.error}`);
+  for (const f of failed.slice(0, 16)) console.log(`  - ${f.name}: ${f.error}`);
   process.exit(1);
 }

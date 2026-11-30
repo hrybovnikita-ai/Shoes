@@ -1,4 +1,4 @@
-import { money, stockInfo } from "../lib/format";
+import { money } from "../lib/format";
 import ProductImage from "./ProductImage";
 import "./product-card-chrome.css";
 
@@ -23,7 +23,6 @@ function StarIcon({ filled }) {
 }
 
 export default function ProductCard({ product, favorite, onFavorite, onOpen, onQuickView }) {
-  const stock = stockInfo(product.fromApi ? product.stock : null);
   const discount =
     product.oldPrice > product.price ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100) : 0;
 
@@ -96,10 +95,9 @@ export default function ProductCard({ product, favorite, onFavorite, onOpen, onQ
             {product.name}
           </a>
         </h3>
-        <p>
+        <p className="product-card-sub">
           {product.category} / {product.color}
         </p>
-        {product.fromApi && <p className={`stock-pill stock-${stock.tone}`}>{stock.label}</p>}
         <div className="product-bottom">
           <div>
             <strong>{money(product.price)}</strong>{" "}

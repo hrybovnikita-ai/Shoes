@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { Search } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { shoesAPI } from "../api";
 import { cents } from "../lib/format";
@@ -120,7 +121,7 @@ export default function SearchBox({
   return (
     <div className="search-wrap search-wrap-v2">
       <label className="search-box">
-        <span aria-hidden="true">⌕</span>
+        <Search size={18} aria-hidden="true" strokeWidth={1.8} className="search-box-icon" />
         <span className="sr-only">Search products</span>
         <input
           id={id}

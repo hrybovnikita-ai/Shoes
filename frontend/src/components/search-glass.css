@@ -3,6 +3,12 @@
   width: 100%;
 }
 
+.search-box-icon {
+  flex-shrink: 0;
+  color: #b6ff00;
+  opacity: 0.95;
+}
+
 .search-panel-glass {
   position: absolute;
   z-index: 40;

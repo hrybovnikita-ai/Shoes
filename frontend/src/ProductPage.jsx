@@ -20,11 +20,94 @@ import "./ProductPage.css";
 import "./styles/product-responsive.css";
 import "./components/recommendation-glass.css";
 
-function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorites = [], onFavorite, onOpen, onQuickView, recent = [] }) {
+function isConnectionFailure(status) {
+  return status === 0 || status === 502 || status === 503;
+}
+
+function ProductDetails({
+  products = [],
+  loading,
+  catalogError = "",
+  catalogOffline = false,
+  onCatalogRefresh,
+  onAddToCart,
+  onViewed,
+  favorites = [],
+  onFavorite,
+  onOpen,
+  onQuickView,
+  recent = [],
+}) {
   const { user, getToken } = useAuth();
   const navigate = useNavigate();
   const { id } = useParams();
-  const product = products.find((item) => String(item.id) === String(id));
+  const catalogProduct = products.find((item) => String(item.id) === String(id));
+  const [fallbackProduct, setFallbackProduct] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
+  const [notFound, setNotFound] = useState(false);
+
+  const product = catalogProduct || fallbackProduct;
+
+  useEffect(() => {
+    setFallbackProduct(null);
+    setDetailError("");
+    setNotFound(false);
+    setDetailLoading(false);
+  }, [id]);
+
+  useEffect(() => {
+    if (catalogProduct) {
+      setFallbackProduct(null);
+      setNotFound(false);
+      setDetailError("");
+      return undefined;
+    }
+    if (loading) return undefined;
+    if (catalogOffline || catalogError) {
+      setDetailError(
+        catalogError || "Cannot reach the SHOES server. Check your connection and try again.",
+      );
+      return undefined;
+    }
+
+    let active = true;
+    setDetailLoading(true);
+    setDetailError("");
+    setNotFound(false);
+
+    (async () => {
+      try {
+        const data = await shoesAPI.getProduct(id);
+        if (!active) return;
+        if (data?.product) {
+          setFallbackProduct({ ...data.product, fromApi: true });
+          setNotFound(false);
+        } else {
+          setNotFound(true);
+        }
+      } catch (error) {
+        if (!active) return;
+        if (error?.status === 404) {
+          setNotFound(true);
+          setDetailError("");
+        } else if (isConnectionFailure(error?.status)) {
+          setDetailError(
+            error?.message ||
+              "The SHOES API is temporarily unavailable. Start the backend on port 5000, then try again.",
+          );
+        } else {
+          setDetailError(error?.message || "Could not load this product.");
+        }
+      } finally {
+        if (active) setDetailLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [id, catalogProduct, loading, catalogOffline, catalogError]);
 
   const inventory = useInventory(product?.id);
   const [sizeGuide, setSizeGuide] = useState(false);
@@ -145,7 +228,7 @@ function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorit
   });
 
   if (!product) {
-    if (loading) {
+    if (loading || detailLoading) {
       return (
         <main className="shoe-product-page shoe-product-page--vertical container" id="main-content">
           <div className="shoe-product-single shoe-product-skeleton">
@@ -155,10 +238,34 @@ function ProductDetails({ products = [], loading, onAddToCart, onViewed, favorit
         </main>
       );
     }
+    if (detailError || catalogOffline) {
+      return (
+        <main className="shoe-not-found shoe-connection-error" id="main-content">
+          <h1>Store temporarily unavailable</h1>
+          <p className="muted" role="alert">
+            {detailError || catalogError || "Cannot reach the SHOES server. Check your connection and try again."}
+          </p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => (onCatalogRefresh ? onCatalogRefresh() : window.location.reload())}
+          >
+            Try again
+          </button>
+          <button type="button" className="ghost" onClick={() => navigate("/shop")}>
+            Back to Shop →
+          </button>
+        </main>
+      );
+    }
     return (
       <main className="shoe-not-found" id="main-content">
         <h1>Product Not Found</h1>
-        <p>The product you are looking for does not exist.</p>
+        <p>
+          {notFound
+            ? "The product you are looking for does not exist in the catalog."
+            : "We could not load this product. Try again or return to the shop."}
+        </p>
         <button type="button" className="primary" onClick={() => navigate("/shop")}>
           Back to Shop →
         </button>

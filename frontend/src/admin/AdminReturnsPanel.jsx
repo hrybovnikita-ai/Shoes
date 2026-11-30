@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { shoesAPI } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { formatDate, money } from "../lib/format";
+import { normalizeReturnStatus } from "../returns/returnSteps";
+import ReturnTrackingTimeline from "../returns/ReturnTrackingTimeline";
 import "../account/returns-glass.css";
 
 export default function AdminReturnsPanel() {
@@ -101,14 +103,20 @@ export default function AdminReturnsPanel() {
                   Order {r.orderId} · {formatDate(r.createdAt)}
                 </small>
               </div>
-              <span>{r.status}</span>
+              <span>{normalizeReturnStatus(r.status)}</span>
             </motion.div>
             <p className="muted">
               {r.type} · {r.reason}
               {r.refundAmount > 0 ? ` · ${money(r.refundAmount)}` : ""}
             </p>
+            <ReturnTrackingTimeline status={normalizeReturnStatus(r.status)} timeline={r.timeline} layout="horizontal" />
             <motion.div layout className="admin-return-actions">
-              {r.status === "requested" && (
+              {["pending", "requested"].includes(r.rawStatus || r.status) && (
+                <button type="button" className="admin-btn" disabled={!!busy} onClick={() => act(r.id, "review")}>
+                  Under review
+                </button>
+              )}
+              {["pending", "requested", "under_review"].includes(r.rawStatus || r.status) && (
                 <>
                   <button type="button" className="admin-btn" disabled={!!busy} onClick={() => act(r.id, "approve")}>
                     Approve
@@ -118,14 +126,14 @@ export default function AdminReturnsPanel() {
                   </button>
                 </>
               )}
-              {r.status === "approved" && (
-                <button type="button" className="admin-btn" disabled={!!busy} onClick={() => act(r.id, "mark_received")}>
-                  Mark received
+              {["approved", "under_review", "requested"].includes(r.rawStatus || r.status) && (
+                <button type="button" className="admin-btn" disabled={!!busy} onClick={() => act(r.id, "mark_processing")}>
+                  Mark processing
                 </button>
               )}
-              {r.status === "received" && r.type === "return" && (
-                <button type="button" className="admin-btn" disabled={!!busy} onClick={() => act(r.id, "complete_refund")}>
-                  Complete simulated refund
+              {["processing", "received", "approved"].includes(r.rawStatus || r.status) && (
+                <button type="button" className="admin-btn" disabled={!!busy} onClick={() => act(r.id, "complete")}>
+                  Complete (demo)
                 </button>
               )}
             </motion.div>

@@ -14,8 +14,15 @@
   margin-inline: auto;
   padding-top: var(--pdp-pad-y);
   padding-bottom: clamp(72px, 10vw, 120px);
+  padding-inline: max(var(--container-pad), var(--safe-left, 0px), var(--safe-right, 0px));
   box-sizing: border-box;
   min-width: 0;
+}
+
+@media (min-width: 1920px) {
+  .app .shoe-product-page.container {
+    max-width: var(--container-wide, var(--container-max));
+  }
 }
 
 .app .shoe-product-page {

@@ -1,0 +1,108 @@
+-- Add four Reebok Classic Leather Legacy listings (catalog IDs 79–82).
+-- Rows match backend/data/catalog.js; seedProducts also inserts with ON CONFLICT DO NOTHING.
+
+INSERT INTO shoes_products
+  (id, slug, name, brand, category, gender, price, old_price, color, colors, materials, description,
+   size_eu, size_us, size_uk, images, rating, stock, image, customizable)
+SELECT
+  v.*
+FROM (VALUES
+  (
+    79,
+    'reebok-reebok-classic-leather-legacy-dynamic-blue-red',
+    'Reebok Classic Leather Legacy "Dynamic Blue Red"',
+    'Reebok',
+    'Lifestyle',
+    'Unisex',
+    120,
+    140,
+    'Blue',
+    '["Blue","Red","Yellow","Dynamic Blue","Horizon Blue"]'::jsonb,
+    'Ripstop nylon upper, suede overlays, layered leather vector stripes, die-cut EVA wedge midsole, lugged rubber outsole. Style FY7429.',
+    'Late-70s runner energy with Dynamic Blue ripstop, Horizon Blue suede, Instinct Red eyestay, and yellow vector stripes on a sculpted white EVA midsole.',
+    '[36,37,38,39,40,41,42,43,44,45,46]'::jsonb,
+    '[4,5,6,7,8,9,10,11,12,13,14]'::jsonb,
+    '[3,4,5,6,7,8,9,10,11,12,13]'::jsonb,
+    '["/images/products/reebok-reebok-classic-leather-legacy-dynamic-blue-red.webp"]'::jsonb,
+    4.8,
+    22,
+    '/images/products/reebok-reebok-classic-leather-legacy-dynamic-blue-red.webp',
+    FALSE
+  ),
+  (
+    80,
+    'reebok-reebok-classic-leather-legacy-az-triple-black',
+    'Reebok Classic Leather Legacy AZ "Triple Black"',
+    'Reebok',
+    'Lifestyle',
+    'Unisex',
+    115,
+    135,
+    'Black',
+    '["Black","Triple Black","Charcoal"]'::jsonb,
+    'Water-repellent recycled nylon upper, suede overlays, molded TPU heel clip, die-cut EVA midsole, rubber outsole. Style H68650.',
+    'Monochrome Core Black Legacy AZ with angular heel clip, tonal suede, and stealth vector branding for everyday streetwear.',
+    '[36,37,38,39,40,41,42,43,44,45,46]'::jsonb,
+    '[4,5,6,7,8,9,10,11,12,13,14]'::jsonb,
+    '[3,4,5,6,7,8,9,10,11,12,13]'::jsonb,
+    '["/images/products/reebok-reebok-classic-leather-legacy-az-triple-black.webp"]'::jsonb,
+    4.7,
+    20,
+    '/images/products/reebok-reebok-classic-leather-legacy-az-triple-black.webp',
+    FALSE
+  ),
+  (
+    81,
+    'reebok-reebok-classic-leather-legacy-white-ice-orange',
+    'Reebok Classic Leather Legacy "White Orange Flare"',
+    'Reebok',
+    'Lifestyle',
+    'Women''s',
+    110,
+    130,
+    'White',
+    '["White","Orange","Ice Blue","Digital Glow"]'::jsonb,
+    'Ripstop and suede upper, ice-toned vector overlays, foam tongue, sculpted EVA midsole, contrast orange laces and heel rubber. Style FY7435.',
+    'Crisp white Legacy base with Digital Glow / ice vector stripes, grey suede toe, and Orange Flare laces on an exaggerated white midsole.',
+    '[36,37,38,39,40,41,42,43,44,45,46]'::jsonb,
+    '[4,5,6,7,8,9,10,11,12,13,14]'::jsonb,
+    '[3,4,5,6,7,8,9,10,11,12,13]'::jsonb,
+    '["/images/products/reebok-reebok-classic-leather-legacy-white-ice-orange.webp"]'::jsonb,
+    4.8,
+    21,
+    '/images/products/reebok-reebok-classic-leather-legacy-white-ice-orange.webp',
+    FALSE
+  ),
+  (
+    82,
+    'reebok-reebok-classic-leather-legacy-az-grey-black-gold',
+    'Reebok Classic Leather Legacy AZ "Grey Black Gold"',
+    'Reebok',
+    'Lifestyle',
+    'Unisex',
+    118,
+    138,
+    'Grey',
+    '["Grey","Black","Gold","Sepia","Solar Gold"]'::jsonb,
+    'Recycled nylon ripstop, suede overlays, metallic gold Reebok branding, TPU heel counter, die-cut EVA, rubber outsole. Style G55277.',
+    '70s-inspired Legacy AZ with cool grey nylon, black suede and vector panels, and solar gold hits on the window badge and heel.',
+    '[36,37,38,39,40,41,42,43,44,45,46]'::jsonb,
+    '[4,5,6,7,8,9,10,11,12,13,14]'::jsonb,
+    '[3,4,5,6,7,8,9,10,11,12,13]'::jsonb,
+    '["/images/products/reebok-reebok-classic-leather-legacy-az-grey-black-gold.webp"]'::jsonb,
+    4.8,
+    19,
+    '/images/products/reebok-reebok-classic-leather-legacy-az-grey-black-gold.webp',
+    FALSE
+  )
+) AS v(id, slug, name, brand, category, gender, price, old_price, color, colors, materials, description,
+         size_eu, size_us, size_uk, images, rating, stock, image, customizable)
+ON CONFLICT (id) DO UPDATE SET
+  slug = EXCLUDED.slug,
+  name = EXCLUDED.name,
+  materials = EXCLUDED.materials,
+  description = EXCLUDED.description,
+  colors = EXCLUDED.colors,
+  image = EXCLUDED.image,
+  images = EXCLUDED.images,
+  stock = GREATEST(shoes_products.stock, EXCLUDED.stock);

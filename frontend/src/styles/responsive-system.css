@@ -2,14 +2,17 @@
 
 :root {
   --touch-min: 44px;
-  --container-max: 1440px;
   --container-pad: clamp(14px, 2.2vw, 48px);
-  --fluid-body: clamp(0.875rem, 0.82rem + 0.35vw, 1.0625rem);
-  --fluid-h1: clamp(2.25rem, 1.1rem + 4.2vw, 5.5rem);
-  --fluid-h2: clamp(1.5rem, 1rem + 2vw, 2.875rem);
-  --fluid-h3: clamp(1.125rem, 0.95rem + 0.8vw, 1.375rem);
+  /* Fluid content shell — grows on FHD/2K/4K/UltraWide, capped for readable line length */
+  --container-max: min(100% - 2 * var(--container-pad), 1520px);
+  --container-wide: var(--container-max);
+  --fluid-body: clamp(0.875rem, 0.82rem + 0.35vw, 1.125rem);
+  --fluid-h1: clamp(2.25rem, 1.1rem + 4.2vw, 6rem);
+  --fluid-h2: clamp(1.5rem, 1rem + 2vw, 3.125rem);
+  --fluid-h3: clamp(1.125rem, 0.95rem + 0.8vw, 1.45rem);
   --header-stack: calc(42px + 72px);
-  --grid-gap: clamp(12px, 1.1vw, 24px);
+  --grid-gap: clamp(12px, 1.1vw, 28px);
+  --card-min: clamp(168px, 14vw, 260px);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -43,9 +46,46 @@ body {
   box-sizing: border-box;
 }
 
+@media (min-width: 1366px) {
+  :root {
+    --container-max: min(100% - 2 * var(--container-pad), 1600px);
+    --container-wide: var(--container-max);
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --container-max: min(100% - 2 * var(--container-pad), 1680px);
+  }
+}
+
+@media (min-width: 1920px) {
+  :root {
+    --container-pad: clamp(20px, 2vw, 64px);
+    --container-max: min(100% - 2 * var(--container-pad), 1840px);
+    --container-wide: min(100% - 2 * var(--container-pad), 1960px);
+  }
+}
+
 @media (min-width: 2560px) {
   :root {
-    --container-pad: clamp(20px, 1.8vw, 56px);
+    --container-pad: clamp(24px, 1.6vw, 72px);
+    --container-max: min(100% - 2 * var(--container-pad), 2080px);
+    --container-wide: min(100% - 2 * var(--container-pad), 2240px);
+  }
+}
+
+@media (min-width: 3440px) {
+  :root {
+    --container-max: min(100% - 2 * var(--container-pad), 2280px);
+    --container-wide: min(100% - 2 * var(--container-pad), 2440px);
+  }
+}
+
+@media (min-width: 3840px) {
+  :root {
+    --container-max: min(100% - 2 * var(--container-pad), 2400px);
+    --container-wide: min(100% - 2 * var(--container-pad), 2520px);
   }
 }
 
@@ -63,7 +103,7 @@ body {
   font-size: var(--fluid-h3);
 }
 
-/* Product catalog grid — 1–6 columns */
+/* Product catalog grid — auto-fit + breakpoints (1–8 columns) */
 .app .product-grid,
 .app .product-grid.row-grid,
 #catalog-grid.product-grid {
@@ -71,7 +111,8 @@ body {
   width: 100%;
   min-width: 0;
   gap: var(--grid-gap);
-  grid-template-columns: repeat(1, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr));
+  align-items: stretch;
 }
 
 @media (min-width: 390px) {
@@ -107,10 +148,26 @@ body {
 }
 
 @media (min-width: 1920px) {
+  :root {
+    --card-min: clamp(175px, 11vw, 240px);
+  }
+
   .app .product-grid,
   .app .product-grid.row-grid,
   #catalog-grid.product-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr));
+  }
+}
+
+@media (min-width: 2560px) {
+  :root {
+    --card-min: clamp(180px, 9.5vw, 260px);
+  }
+}
+
+@media (min-width: 3440px) {
+  :root {
+    --card-min: clamp(188px, 8.2vw, 280px);
   }
 }
 

@@ -117,6 +117,7 @@ async function start() {
 
   server = http.createServer(app);
   attachTrackingSocket(server);
+  require("./health/service").setSocketReady(true);
   server.listen(PORT, HOST, () => {
     log.info("server.listening", {
       url: `http://localhost:${PORT}/api`,

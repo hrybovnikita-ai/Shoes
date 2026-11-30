@@ -2,6 +2,7 @@ import AccountCommerce from "./commerce/AccountCommerce";
 import DesignsPanel from "./account/DesignsPanel";
 import ReturnsPanel from "./account/ReturnsPanel";
 import GiftCardsPanel from "./account/GiftCardsPanel";
+import RewardsPanel from "./account/RewardsPanel";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, updateProfile } from "firebase/auth";
@@ -398,6 +399,7 @@ export default function AccountPage({ products = [], favorites = [], onToggleFav
             ["security", "Security"],
             ["returns", "Returns"],
             ["gift-cards", "Gift cards"],
+            ["rewards", "Rewards"],
             ["preferences", "Preferences"],
           ].map(([id, label]) => (
             <a
@@ -486,6 +488,9 @@ export default function AccountPage({ products = [], favorites = [], onToggleFav
         <DesignsPanel onOpenCustomizer={(productId) => navigate(`/customizer/${productId}`)} />
         <ReturnsPanel orders={orders.list} />
         <GiftCardsPanel />
+        <section className="account-panel wide" id="rewards">
+          <RewardsPanel />
+        </section>
         <AccountCommerce />
         <section className="account-panel wide" id="favorites">
           <div className="panel-head">

@@ -10,9 +10,8 @@ const sharp = require("sharp");
 const { products } = require("../data/catalog");
 
 const SLUG = "nike-nike-gt-future-volt";
-const ASSETS = process.env.CURSOR_ASSETS_DIR
-  ? path.resolve(process.env.CURSOR_ASSETS_DIR)
-  : path.resolve(process.env.USERPROFILE || process.env.HOME, ".cursor/projects/c-Users-Desktop-Shoes/assets");
+const { resolveAssetsDir } = require("./lib/resolveAssetsDir");
+const ASSETS = resolveAssetsDir();
 const OUT_DIR = path.resolve(__dirname, "../../frontend/public/images/products");
 const GALLERIES = path.resolve(__dirname, "../../frontend/public/images/galleries");
 const MANIFEST = path.join(OUT_DIR, "image-sources.json");

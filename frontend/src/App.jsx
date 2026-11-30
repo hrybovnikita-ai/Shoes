@@ -37,6 +37,7 @@ import "./styles/upgrade.css";
 import "./styles/rounded.css";
 import "./styles/collection-toolbar.css";
 import "./styles/responsive-system.css";
+import "./styles/layout-fluid-wide.css";
 
 // Lazy-loaded pages
 const ProductPage = lazy(() => import("./ProductPage"));
@@ -59,6 +60,12 @@ const SizeGuidePage = lazy(() => import("./pages/SizeGuidePage.jsx"));
 const HelpCenterPage = lazy(() => import("./pages/HelpCenterPage.jsx"));
 const CategoryLandingPage = lazy(() => import("./pages/CategoryLandingPage.jsx"));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage.jsx"));
+const CommunityPage = lazy(() => import("./pages/CommunityPage.jsx"));
+const CommunityProfilePage = lazy(() => import("./pages/CommunityProfilePage.jsx"));
+const ReturnsHubPage = lazy(() => import("./pages/ReturnsHubPage.jsx"));
+const SwapPage = lazy(() => import("./pages/SwapPage.jsx"));
+const DropsPage = lazy(() => import("./pages/DropsPage.jsx"));
+const SafetyCenterPage = lazy(() => import("./pages/SafetyCenterPage.jsx"));
 
 // Loading screen
 function PageFallback() {
@@ -377,6 +384,9 @@ export default function App() {
                 {...shared}
                 products={catalog.products}
                 loading={catalog.loading}
+                catalogError={catalog.error}
+                catalogOffline={catalog.offline}
+                onCatalogRefresh={catalog.refresh}
                 onAddToCart={addToCart}
                 onViewed={recent.track}
                 recent={recent.recent}
@@ -397,6 +407,15 @@ export default function App() {
           <Route path="/orders/:id/tracking" element={<OrderTrackingPage />} />
           <Route path="/size-guide" element={<SizeGuidePage />} />
           <Route path="/help" element={<HelpCenterPage />} />
+          <Route path="/community" element={<CommunityPage />} />
+          <Route path="/community/u/:handle" element={<CommunityProfilePage />} />
+          <Route path="/returns" element={<ReturnsHubPage />} />
+          <Route path="/drops" element={<DropsPage />} />
+          <Route path="/safety" element={<SafetyCenterPage />} />
+          <Route
+            path="/swap"
+            element={<SwapPage products={catalog.products} />}
+          />
 
           <Route
             path="/checkout"

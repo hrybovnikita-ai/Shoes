@@ -1,5 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import ReturnTrackingTimeline from "../returns/ReturnTrackingTimeline";
+import { normalizeReturnStatus } from "../returns/returnSteps";
 import { shoesAPI } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { useToast } from "../components/Toast";
@@ -16,8 +19,12 @@ const REASONS = [
 ];
 
 const STATUS_TONE = {
-  requested: "warn",
+  pending: "warn",
+  under_review: "warn",
   approved: "ok",
+  processing: "ok",
+  completed: "ok",
+  requested: "warn",
   received: "ok",
   refunded: "ok",
   rejected: "off",
@@ -46,6 +53,7 @@ export default function ReturnsPanel({ orders = [] }) {
   const [description, setDescription] = useState("");
   const [selectedLines, setSelectedLines] = useState({});
   const [photos, setPhotos] = useState([]);
+  const [exchangeSize, setExchangeSize] = useState(42);
   const [busy, setBusy] = useState("");
 
   const refresh = useCallback(async () => {
@@ -137,6 +145,7 @@ export default function ReturnsPanel({ orders = [] }) {
           description,
           items,
           photos,
+          ...(type === "exchange" ? { exchangeSize: Number(exchangeSize) } : {}),
         },
         token
       );
@@ -171,9 +180,14 @@ export default function ReturnsPanel({ orders = [] }) {
     <section className="account-panel wide returns-panel-glass" id="returns">
       <div className="panel-head">
         <h2>Returns &amp; refunds</h2>
-        <button type="button" className="account-secondary" onClick={refresh} disabled={loading}>
-          {loading ? "Loading…" : "↻ Refresh"}
-        </button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link className="account-secondary" to="/returns">
+            Returns hub
+          </Link>
+          <button type="button" className="account-secondary" onClick={refresh} disabled={loading}>
+            {loading ? "Loading…" : "↻ Refresh"}
+          </button>
+        </div>
       </div>
       <p className="account-note returns-demo-note">Demo returns only — refunds are simulated. Requests must be within 30 days of purchase.</p>
       {error && (
@@ -232,6 +246,18 @@ export default function ReturnsPanel({ orders = [] }) {
                 </label>
               ))}
             </fieldset>
+            {type === "exchange" && (
+              <>
+                <label htmlFor="exchange-size">Requested EU size</label>
+                <select id="exchange-size" value={exchangeSize} onChange={(e) => setExchangeSize(e.target.value)}>
+                  {[40, 41, 42, 43, 44, 45, 46].map((s) => (
+                    <option key={s} value={s}>
+                      EU {s}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
             <label htmlFor="return-reason">Reason</label>
             <select id="return-reason" value={reason} onChange={(e) => setReason(e.target.value)}>
               {REASONS.map(([id, label]) => (
@@ -282,12 +308,16 @@ export default function ReturnsPanel({ orders = [] }) {
                       Order {r.orderId} · {formatDate(r.createdAt)}
                     </small>
                   </div>
-                  <span className={`account-order-status tone-${STATUS_TONE[r.status] || "off"}`}>{r.status.replaceAll("_", " ")}</span>
+                  <span className={`account-order-status tone-${STATUS_TONE[normalizeReturnStatus(r.status)] || "off"}`}>
+                    {normalizeReturnStatus(r.status).replaceAll("_", " ")}
+                  </span>
                 </motion.div>
                 <p className="muted">
                   {r.type === "exchange" ? "Exchange" : "Return"} · {REASONS.find(([id]) => id === r.reason)?.[1] || r.reason}
+                  {r.exchangeMeta?.targetSize ? ` · EU ${r.exchangeMeta.targetSize}` : ""}
                   {r.refundAmount > 0 ? ` · ${money(r.refundAmount)} simulated refund` : ""}
                 </p>
+                <ReturnTrackingTimeline status={normalizeReturnStatus(r.status)} timeline={r.timeline} layout="horizontal" />
                 <ol className="returns-timeline">
                   {r.timeline.map((step) => (
                     <li key={`${r.id}-${step.at}-${step.status}`}>
@@ -296,7 +326,7 @@ export default function ReturnsPanel({ orders = [] }) {
                     </li>
                   ))}
                 </ol>
-                {["requested", "approved"].includes(r.status) && (
+                {["pending", "requested", "approved", "under_review"].includes(normalizeReturnStatus(r.status)) && (
                   <button type="button" className="account-secondary danger" disabled={busy === r.id} onClick={() => cancelReturn(r.id)}>
                     Cancel request
                   </button>

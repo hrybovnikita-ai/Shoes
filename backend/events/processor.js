@@ -5,6 +5,7 @@ const log = require("../lib/logger");
 const cache = require("../cache/service");
 const outbox = require("./outbox");
 const { handleOutboxEvent } = require("../notifications/fromEvents");
+const loyalty = require("../loyalty/service");
 
 const MAX_ATTEMPTS = 12;
 
@@ -19,8 +20,26 @@ async function handleEvent(row) {
     case "inventory.low_stock":
       await cache.invalidateProducts();
       break;
+    case "payment.completed": {
+      await handleOutboxEvent(row);
+      if (await loyalty.tableReady()) {
+        try {
+          const orderId = row.aggregate_id;
+          const { rows } = await pool.query(
+            `SELECT user_id, total, payment_status FROM shoes_orders WHERE id = $1`,
+            [orderId]
+          );
+          const order = rows[0];
+          if (order?.user_id && order.payment_status === "paid") {
+            await loyalty.awardPurchase(order.user_id, orderId, Math.round(Number(order.total) * 100));
+          }
+        } catch (err) {
+          log.warn("loyalty.award_failed", { error: err.message, orderId: row.aggregate_id });
+        }
+      }
+      break;
+    }
     case "order.created":
-    case "payment.completed":
     case "order.shipped":
     case "refund.completed":
     case "customer.registered":

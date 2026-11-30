@@ -75,7 +75,11 @@ async function request(path, { token, headers, signal, ...options } = {}) {
           ? "You do not have permission to access this resource."
           : response.status === 429
             ? "Too many requests. Please wait a moment."
-            : `Request failed (${response.status})`;
+            : response.status === 404
+              ? "Not found."
+              : response.status === 502 || response.status === 503
+                ? "The SHOES API is temporarily unavailable. Start the backend on port 5000, then try again."
+                : `Request failed (${response.status})`;
 
     throw new ApiError(
       data?.message || data?.error || fallback,
@@ -147,6 +151,61 @@ export const shoesAPI = {
   adminReturns: (token) => request("/admin/returns", { token }),
   adminReturnAction: (id, body, token) =>
     request(`/admin/returns/${enc(id)}`, { method: "PATCH", body: json(body), token }),
+  communityFeed: (params = {}, token) =>
+    request(`/community/feed?${new URLSearchParams(params)}`, { token }),
+  communityTrending: (limit = 12, token) =>
+    request(`/community/trending?${new URLSearchParams({ limit: String(limit) })}`, { token }),
+  communitySearch: (q, token) =>
+    request(`/community/search?${new URLSearchParams({ q })}`, { token }),
+  communityProfile: (handle, token) => request(`/community/profiles/${enc(handle)}`, { token }),
+  communityComments: (postId) => request(`/community/posts/${enc(postId)}/comments`),
+  communityMyProfile: (token) => request("/me/community/profile", { token }),
+  updateCommunityProfile: (body, token) =>
+    request("/me/community/profile", { method: "PUT", body: json(body), token }),
+  createCommunityPost: (body, token) =>
+    request("/community/posts", { method: "POST", body: json(body), token }),
+  toggleCommunityLike: (postId, token) =>
+    request(`/community/posts/${enc(postId)}/like`, { method: "POST", token }),
+  toggleCommunityBookmark: (postId, token) =>
+    request(`/community/posts/${enc(postId)}/bookmark`, { method: "POST", token }),
+  addCommunityComment: (postId, body, token) =>
+    request(`/community/posts/${enc(postId)}/comments`, { method: "POST", body: json(body), token }),
+  toggleCommunityFollow: (handle, token) =>
+    request(`/community/profiles/${enc(handle)}/follow`, { method: "POST", token }),
+  reportCommunityPost: (postId, body, token) =>
+    request(`/community/posts/${enc(postId)}/report`, { method: "POST", body: json(body), token }),
+  adminCommunityReports: (token) => request("/admin/community/reports", { token }),
+  adminModerateCommunityPost: (postId, body, token) =>
+    request(`/admin/community/posts/${enc(postId)}`, { method: "PATCH", body: json(body), token }),
+  swapListings: (params = {}, token) => request(`/swap/listings?${new URLSearchParams(params)}`, { token }),
+  mySwapListings: (token) => request("/me/swap/listings", { token }),
+  mySwapOffers: (token) => request("/me/swap/offers", { token }),
+  createSwapListing: (body, token) => request("/me/swap/listings", { method: "POST", body: json(body), token }),
+  cancelSwapListing: (id, token) => request(`/me/swap/listings/${enc(id)}/cancel`, { method: "POST", token }),
+  createSwapOffer: (listingId, body, token) =>
+    request(`/me/swap/listings/${enc(listingId)}/offers`, { method: "POST", body: json(body), token }),
+  decideSwapOffer: (id, body, token) =>
+    request(`/me/swap/offers/${enc(id)}`, { method: "PATCH", body: json(body), token }),
+  dropsCalendar: (params = {}, token) => request(`/drops?${new URLSearchParams(params)}`, { token }),
+  getDrop: (slugOrId, token) => request(`/drops/${enc(slugOrId)}`, { token }),
+  myDropWaitlist: (token) => request("/me/drops/waitlist", { token }),
+  joinDropWaitlist: (id, token) => request(`/me/drops/${enc(id)}/waitlist`, { method: "POST", token }),
+  leaveDropWaitlist: (id, token) => request(`/me/drops/${enc(id)}/waitlist`, { method: "DELETE", token }),
+  adminUpsertDrop: (body, token) =>
+    body.id
+      ? request(`/admin/drops/${enc(body.id)}`, { method: "PUT", body: json(body), token })
+      : request("/admin/drops", { method: "POST", body: json(body), token }),
+  safetyPolicy: () => request("/safety/policy"),
+  mySafetyReports: (token) => request("/me/safety/reports", { token }),
+  createSafetyReport: (body, token) => request("/me/safety/reports", { method: "POST", body: json(body), token }),
+  appealSafetyReport: (id, body, token) =>
+    request(`/me/safety/reports/${enc(id)}/appeal`, { method: "POST", body: json(body), token }),
+  myBlocks: (token) => request("/me/safety/blocks", { token }),
+  blockUser: (userId, token) => request(`/me/safety/blocks/${enc(userId)}`, { method: "POST", token }),
+  unblockUser: (userId, token) => request(`/me/safety/blocks/${enc(userId)}`, { method: "DELETE", token }),
+  adminSafetyReports: (token) => request("/admin/safety/reports", { token }),
+  adminResolveSafetyReport: (id, body, token) =>
+    request(`/admin/safety/reports/${enc(id)}`, { method: "PATCH", body: json(body), token }),
   inventory: (id, opts) => request(`/products/${enc(id)}/inventory`, opts),
   sizeGuide: (brand) => request(`/size-guide?${new URLSearchParams({brand})}`),
   getSizes: (token) => request('/me/sizes', {token}),
@@ -399,6 +458,30 @@ export const shoesAPI = {
   adminPlatformJobTick: (token) => request("/admin/platform/jobs/tick", { method: "POST", token }),
   adminPlatformInvalidateCache: (token, scope = "all") =>
     request("/admin/platform/cache/invalidate", { method: "POST", body: json({ scope }), token }),
+
+  adminSystemsMonitoring: (token) => request("/admin/systems/monitoring", { token }),
+  adminFraudCases: (token, params = {}) =>
+    request(`/admin/systems/fraud?${new URLSearchParams(params)}`, { token }),
+  adminReviewFraud: (id, body, token) =>
+    request(`/admin/systems/fraud/${enc(id)}`, { method: "PATCH", body: json(body), token }),
+  adminAuditLog: (token, params = {}) =>
+    request(`/admin/systems/audit?${new URLSearchParams(params)}`, { token }),
+  adminAuditExport: async (token) => {
+    const response = await fetch(`${API_URL}/admin/systems/audit/export`, { headers: authHeaders(token) });
+    if (!response.ok) throw new ApiError("Could not export audit log", response.status);
+    const blob = await response.blob();
+    saveBlob(blob, "shoes-audit.csv");
+    return { success: true };
+  },
+  adminBackups: (token) => request("/admin/systems/backups", { token }),
+  adminRunBackup: (token) => request("/admin/systems/backups/run", { method: "POST", token }),
+  adminVerifyBackup: (token) => request("/admin/systems/backups/verify", { method: "POST", token }),
+  adminInvalidateCache: (token, scope = "all") =>
+    request("/admin/systems/cache/invalidate", { method: "POST", body: json({ scope }), token }),
+
+  getLoyalty: (token) => request("/me/loyalty", { token }),
+  redeemLoyaltyPoints: (token, points) =>
+    request("/me/loyalty/redeem", { method: "POST", body: json({ points }), token }),
 
   // ========================================
   // ORDERS

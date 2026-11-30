@@ -15,6 +15,10 @@ const LOCAL_SLUG_TO_FILE = {
   "jordan-air-jordan-1": "jordan-1-chicago.png",
   "jordan-air-jordan-4": "jordan-4-military-blue.png",
   "jordan-air-jordan-11": "jordan-11-bred-low.png",
+  "reebok-reebok-classic-leather-legacy-dynamic-blue-red": "reebok-classic-leather-legacy-dynamic-blue-red.png",
+  "reebok-reebok-classic-leather-legacy-az-triple-black": "reebok-classic-leather-legacy-az-triple-black.png",
+  "reebok-reebok-classic-leather-legacy-white-ice-orange": "reebok-classic-leather-legacy-white-ice-orange.png",
+  "reebok-reebok-classic-leather-legacy-az-grey-black-gold": "reebok-classic-leather-legacy-az-grey-black-gold.png",
 };
 
 function localPathForSlug(slug) {
