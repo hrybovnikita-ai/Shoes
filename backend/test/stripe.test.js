@@ -7,7 +7,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 process.env.STRIPE_SECRET_KEY = "sk_test_dummy_for_unit_tests";
 process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_secret_for_unit_tests";
-const { pool, resetDb, startServer, api, customer } = require("./helpers");
+const { pool, resetDb, startServer, api, customer, tokenFor } = require("./helpers");
 const Stripe = require("stripe");
 const stripeLib = require("../lib/stripe");
 
@@ -58,7 +58,9 @@ const completed = (id, orderId, sessionId, amount, extra = {}) => ({
 });
 
 async function stripeOrder(promoCode = "WELCOME15") {
+  const buyer = tokenFor("firebase", "stripe-buyer", "buyer@example.test");
   const r = await api(base, "POST", "/orders", {
+    token: buyer,
     body: { customer: customer(), items: [{ id: 2, size: 42, quantity: 1 }], promoCode, paymentMethod: "stripe" },
   });
   assert.equal(r.status, 201, JSON.stringify(r.body));

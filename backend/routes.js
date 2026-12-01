@@ -90,10 +90,9 @@ router.post("/cart/quote", readLimit, optionalAuth, c.quoteCart);
 // ORDERS
 // ========================================
 
-// Guest checkout is supported.
-// Signed-in orders can be linked to users.
+// Payment requires a signed-in account. Browsing and cart quotes stay public.
 
-router.post("/orders", orderLimit, optionalAuth, c.createOrder);
+router.post("/orders", orderLimit, requireAuth, c.createOrder);
 
 // The order owner or a valid receipt token
 // is required for protected order access.

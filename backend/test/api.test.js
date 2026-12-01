@@ -80,9 +80,16 @@ test("cart quote uses DB prices and validates promo codes", async () => {
   assert.equal((await api(base, "POST", "/cart/quote", { body: "{bad", headers: { "Content-Type": "application/json" } })).status, 400);
 });
 
-test("guest demo order: server pricing, stock, receipt token, PDF, cancel", async () => {
+test("signed-in demo order: server pricing, stock, receipt token, PDF, cancel", async () => {
   const before = (await api(base, "GET", "/products/5")).body.product.stock;
-  const r = await api(base, "POST", "/orders", { body: order({ promoCode: "shoes10", items: [{ id: 5, size: 40, quantity: 2, price: 1 }] }) });
+  const r = await api(base, "POST", "/orders", {
+    token: alice,
+    body: order({
+      promoCode: "shoes10",
+      items: [{ id: 5, size: 40, quantity: 2, price: 1 }],
+      customer: customer({ email: "alice@example.test" }),
+    }),
+  });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const o = r.body.order;
   assert.match(o.id, /^SH-/);
@@ -100,7 +107,7 @@ test("guest demo order: server pricing, stock, receipt token, PDF, cancel", asyn
   const got = await api(base, "GET", `/orders/${o.id}`, { headers: { "x-receipt-token": tok } });
   assert.equal(got.status, 200);
   assert.equal(got.body.receipt.shippingAddress.city, "Kyiv");
-  assert.equal((await api(base, "GET", `/orders/${o.id}`, { token: alice })).status, 403, "other users cannot read guest orders");
+  assert.equal((await api(base, "GET", `/orders/${o.id}`, { token: bob })).status, 403, "other users cannot read this order");
 
   const pdf = await api(base, "GET", `/orders/${o.id}/receipt`, { headers: { "x-receipt-token": tok }, raw: true });
   assert.equal(pdf.status, 200);
@@ -117,8 +124,9 @@ test("guest demo order: server pricing, stock, receipt token, PDF, cancel", asyn
 
 test("demo order ignores card fields and never echoes a PAN", async () => {
   const r = await api(base, "POST", "/orders", {
+    token: alice,
     body: {
-      ...order({ items: [{ id: 6, size: 42, quantity: 1 }] }),
+      ...order({ items: [{ id: 6, size: 42, quantity: 1 }], customer: customer({ email: "alice@example.test" }) }),
       cardNumber: "4242424242424242",
       cvc: "123",
       cvv: "123",
@@ -136,15 +144,15 @@ test("demo order ignores card fields and never echoes a PAN", async () => {
 });
 
 test("checkout validation returns field errors", async () => {
-  const r = await api(base, "POST", "/orders", {
-    body: order({ customer: customer({ email: "nope", phone: "x", shippingAddress: { street: "", city: "", country: "", postalCode: "!" } }) }),
-  });
+  const authed = (over) => api(base, "POST", "/orders", { token: alice, body: order({ customer: customer({ email: "alice@example.test" }), ...over }) });
+  const r = await authed({ customer: customer({ email: "nope", phone: "x", shippingAddress: { street: "", city: "", country: "", postalCode: "!" } }) });
   assert.equal(r.status, 400);
   assert.deepEqual(Object.keys(r.body.fields).sort(), ["city", "country", "email", "phone", "postalCode", "street"]);
-  assert.equal((await api(base, "POST", "/orders", { body: order({ items: [] }) })).status, 400);
-  assert.equal((await api(base, "POST", "/orders", { body: order({ promoCode: "HACK" }) })).status, 400);
-  assert.equal((await api(base, "POST", "/orders", { body: order({ items: [{ id: 1, size: 42, quantity: 10 }, { id: 1, size: 43, quantity: 10 }, { id: 1, size: 44, quantity: 10 }] }) })).status, 409, "stock enforced");
-  assert.equal((await api(base, "POST", "/orders", { body: order({ paymentMethod: "stripe" }) })).status, 503, "stripe disabled without keys");
+  assert.equal((await authed({ items: [] })).status, 400);
+  assert.equal((await authed({ promoCode: "HACK" })).status, 400);
+  assert.equal((await authed({ items: [{ id: 1, size: 42, quantity: 10 }, { id: 1, size: 43, quantity: 10 }, { id: 1, size: 44, quantity: 10 }] })).status, 409, "stock enforced");
+  assert.equal((await authed({ paymentMethod: "stripe" })).status, 503, "stripe disabled without keys");
+  assert.equal((await api(base, "POST", "/orders", { body: order() })).status, 401, "guest checkout rejected");
 });
 
 test("auth: missing/invalid tokens are rejected on protected routes", async () => {
@@ -162,9 +170,9 @@ test("signed-in orders appear in My Orders, isolated per user (zero-orders fix)"
   assert.equal(a.status, 201);
   const mine = await api(base, "GET", "/me/orders", { token: alice });
   assert.equal(mine.status, 200);
-  assert.equal(mine.body.count, 1);
-  assert.equal(mine.body.orders[0].id, a.body.order.id);
-  assert.match(mine.body.orders[0].items[0].name, /Converse/i);
+  const placed = mine.body.orders.find((row) => row.id === a.body.order.id);
+  assert.ok(placed);
+  assert.match(placed.items[0].name, /Converse/i);
 
   const theirs = await api(base, "GET", "/me/orders", { token: bob });
   assert.equal(theirs.body.count, 0);
@@ -231,7 +239,7 @@ test("identity linking requires both sign-ins and merges a new Clerk profile int
   assert.equal(link.body.user.providers.clerk, true);
 
   const viaClerk = await api(base, "GET", "/me/orders", { token: clerkAlice });
-  assert.equal(viaClerk.body.count, 1, "Clerk session now sees the Firebase-owned order");
+  assert.ok(viaClerk.body.count >= 1, "Clerk session now sees the Firebase-owned orders");
   const favs = await api(base, "GET", "/me/favorites", { token: alice });
   assert.deepEqual(favs.body.productIds.sort(), [1, 4, 6], "favorites unioned");
   const merged = await pool.query("SELECT * FROM shoes_users WHERE merged_into IS NOT NULL");
@@ -244,9 +252,11 @@ test("identity linking requires both sign-ins and merges a new Clerk profile int
 });
 
 test("guest order claim: disabled without e-mail, works with an e-mailed code", async () => {
-  const g = await api(base, "POST", "/orders", { body: order({ customer: customer({ email: "dave@example.test" }) }) });
+  const daveSeed = tokenFor("firebase", "fb-dave-seed", "dave@example.test");
+  const g = await api(base, "POST", "/orders", { token: daveSeed, body: order({ customer: customer({ email: "dave@example.test" }) }) });
   assert.equal(g.status, 201, JSON.stringify(g.body));
   const id = g.body.order.id;
+  await pool.query("UPDATE shoes_orders SET user_id = NULL, firebase_uid = NULL WHERE id = $1", [id]);
   const dave = tokenFor("firebase", "fb-dave", "dave@example.test");
   assert.equal((await api(base, "POST", "/me/orders/claim/request", { token: dave, body: { orderId: id } })).status, 503);
 

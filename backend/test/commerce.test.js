@@ -141,12 +141,14 @@ test("checkout consumes an active reservation", async () => {
   const key = crypto.randomUUID();
 
   await api(base, "POST", "/reservations", {
+    token: alice,
     body: { key, items: [{ id: productId, size, color, quantity: 1 }] },
   });
 
   const order = await api(base, "POST", "/orders", {
+    token: alice,
     body: {
-      customer: customer(),
+      customer: customer({ email: "alice-commerce@example.test" }),
       items: [{ id: productId, size, color, quantity: 1 }],
       paymentMethod: "demo",
       reservationKey: key,

@@ -683,7 +683,7 @@ export default function AuthPage({ mode = "login" }) {
         <div className="auth-container">
           <section className="auth-card">
             <h1>Sign-in is not configured.</h1>
-            <p>Set the Firebase (VITE_FIREBASE_*) or Clerk (VITE_CLERK_PUBLISHABLE_KEY) variables for the frontend. Guest checkout still works.</p>
+            <p>Set the Firebase (VITE_FIREBASE_*) or Clerk (VITE_CLERK_PUBLISHABLE_KEY) variables for the frontend. You can browse and fill a cart without an account; payment requires sign-in.</p>
             <button type="button" className="auth-submit" onClick={() => navigate("/shop")}>Back to Shop →</button>
           </section>
         </div>

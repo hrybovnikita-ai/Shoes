@@ -64,6 +64,11 @@ export default function PaymentPage({ config }) {
     if (!session) navigate("/checkout", { replace: true });
   }, [session, navigate]);
 
+  useEffect(() => {
+    if (!ready || user) return;
+    navigate("/login", { replace: true, state: { from: { pathname: "/checkout/payment" } } });
+  }, [ready, user, navigate]);
+
   const items = session?.items || [];
   const lines = useMemo(
     () =>
@@ -118,6 +123,10 @@ export default function PaymentPage({ config }) {
 
   async function placeOrder() {
     if (!session?.form || submitting.current || phase !== "idle" || !ready || quote.loading || quote.error) return;
+    if (!user) {
+      navigate("/login", { state: { from: { pathname: "/checkout/payment" } } });
+      return;
+    }
     if (paymentMethod === "demo" && wallet === "card") {
       const error = validateDemoCard(card);
       if (error) { setServerError(error); return; }
@@ -126,7 +135,7 @@ export default function PaymentPage({ config }) {
     setServerError("");
     setPhase("processing");
     try {
-      const token = user ? await getToken() : null;
+      const token = await getToken();
       const reservation = await reserveSizes(token);
       const result = await shoesAPI.createOrder(
         {

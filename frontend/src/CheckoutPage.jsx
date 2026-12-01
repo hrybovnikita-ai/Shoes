@@ -193,6 +193,10 @@ export default function CheckoutPage({ cart = [], config }) {
       notify(msg, { type: "error" });
       return;
     }
+    if (!user) {
+      navigate("/login", { state: { from: { pathname: "/checkout/payment" } } });
+      return;
+    }
     navigate("/checkout/payment");
   }
 
@@ -250,7 +254,8 @@ export default function CheckoutPage({ cart = [], config }) {
         )}
         {ready && !user && (
           <div className="checkout-demo-notice">
-            Guest checkout. <a href="/login" onClick={(e) => { e.preventDefault(); navigate("/login", { state: { from: { pathname: "/checkout" } } }); }}>Sign in</a> to see this order in My Orders.
+            Sign in or create an account to pay. Your cart stays saved.{" "}
+            <a href="/login" onClick={(e) => { e.preventDefault(); navigate("/login", { state: { from: { pathname: "/checkout" } } }); }}>Sign in</a>
           </div>
         )}
 

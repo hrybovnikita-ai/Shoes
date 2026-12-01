@@ -74,7 +74,7 @@ test('Postgres aggregation excludes demo/unpaid/refunded orders, zero-fills and 
 test('checkout associates observed session without making demo purchases conversions',async()=>{
   const sessionId=randomUUID();
   await api(base,'POST','/events/analytics',{body:{sessionId,eventId:randomUUID(),type:'page_view'}});
-  const r=await api(base,'POST','/orders',{headers:{'x-shoes-session':sessionId},body:{customer:customer(),items:[{id:2,size:42,color:'White',quantity:1}],paymentMethod:'demo'}});
+  const r=await api(base,'POST','/orders',{token:buyer,headers:{'x-shoes-session':sessionId},body:{customer:customer({email:'analytics-buyer@example.test'}),items:[{id:2,size:42,color:'White',quantity:1}],paymentMethod:'demo'}});
   assert.equal(r.status,201);
   const order=(await pool.query('SELECT analytics_session_id,payment_status FROM shoes_orders WHERE id=$1',[r.body.order.id])).rows[0];
   assert.equal(order.analytics_session_id,sessionId);assert.equal(order.payment_status,'demo');

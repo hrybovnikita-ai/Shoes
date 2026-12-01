@@ -1,7 +1,7 @@
 // SHOES end-to-end smoke test (Playwright library, no test runner).
 // Requires: frontend served at E2E_BASE_URL (default http://shoes.localhost:5173) whose /api proxies
 // to a LOCAL backend wired to a LOCAL Postgres and the Firebase Auth emulator. Never point at production.
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 import fs from "node:fs";
 
 import { DEFAULT_E2E_FRONTEND, assertLocalE2eBase } from "./local-dev-host.mjs";
@@ -27,7 +27,11 @@ async function step(name, fn) {
 }
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
-const browser = await chromium.launch();
+const browsers = { chromium, firefox, webkit };
+const browserName = process.env.E2E_BROWSER || "chromium";
+const browserType = browsers[browserName];
+if (!browserType) throw new Error(`Unknown E2E_BROWSER ${browserName}`);
+const browser = await browserType.launch();
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
@@ -133,19 +137,14 @@ await step("checkout validation blocks empty form", async () => {
   assert(page.url().includes("/checkout"), "left checkout with invalid form");
 });
 
-await step("guest demo checkout", async () => {
+await step("payment requires sign-in and keeps the cart", async () => {
+  const cartBefore = await page.evaluate(() => localStorage.getItem("shoes-cart-v2") || "");
   await fillCheckout(page, { mail: "guest-e2e@example.com" });
-  await payOnPaymentPage(page, { declineFirst: true });
-  guestOrderId = (await page.getByTestId("order-number").innerText()).trim();
-  assert(guestOrderId.length > 8, "no order number");
-  assert(/demo/i.test(await page.getByTestId("payment-status").innerText()), "payment status not demo");
-});
-
-await step("PDF receipt download", async () => {
-  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 10000 }), page.getByRole("button", { name: /receipt/i }).first().click()]);
-  const path = await dl.path();
-  const head = fs.readFileSync(path).subarray(0, 5).toString();
-  assert(head === "%PDF-", `not a PDF (${head})`);
+  await page.getByTestId("checkout-continue").click();
+  await page.waitForURL(/\/login/, { timeout: 15000 });
+  const cartAfter = await page.evaluate(() => localStorage.getItem("shoes-cart-v2") || "");
+  assert(cartBefore === cartAfter && cartAfter.length > 2, "cart was cleared before login");
+  guestOrderId = "NO-GUEST-ORDER";
 });
 
 await step("register via Firebase emulator", async () => {
@@ -181,6 +180,12 @@ await step("signed-in demo order appears in My Orders", async () => {
   await fillCheckout(page);
   await payOnPaymentPage(page, { wallet: "apple" });
   userOrderId = (await page.getByTestId("order-number").innerText()).trim();
+  const [dl] = await Promise.all([
+    page.waitForEvent("download", { timeout: 10000 }),
+    page.getByRole("button", { name: /receipt/i }).first().click(),
+  ]);
+  const receiptPath = await dl.path();
+  assert(fs.readFileSync(receiptPath).subarray(0, 5).toString() === "%PDF-", "not a PDF");
   await page.goto(BASE + "/account#orders");
   await page.getByTestId("order-card").first().waitFor({ timeout: 10000 });
   const text = await page.locator("[data-testid=order-card]").allInnerTexts();
