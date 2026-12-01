@@ -66,8 +66,16 @@ export function AuthProvider({ children }) {
 
     (async () => {
       try {
-        const result = await getRedirectResult(firebaseAuth);
-        if (result?.user) {
+        const result = await Promise.race([
+          getRedirectResult(firebaseAuth),
+          new Promise((resolve) => setTimeout(() => resolve({ __timeout: true }), 15000)),
+        ]);
+        if (result?.__timeout) {
+          if (hasOAuthPending()) {
+            clearOAuthPending();
+            setOauthError(redirectFailureMessage(null));
+          }
+        } else if (result?.user) {
           setFbUser(result.user);
           setOauthDestination(takeOAuthRedirect());
           setOauthError("");

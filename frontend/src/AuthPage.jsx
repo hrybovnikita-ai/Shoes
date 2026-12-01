@@ -291,6 +291,11 @@ function FirebaseAuthForm() {
     }
   }
 
+  function isLocalAuthHost() {
+    const host = typeof window !== "undefined" ? window.location.hostname : "";
+    return host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost");
+  }
+
   async function startGoogleRedirect() {
     rememberOAuthRedirect(destination);
     setNotice("Redirecting to Google…");
@@ -314,27 +319,30 @@ function FirebaseAuthForm() {
 
     try {
       await configurePersistence();
-      if (prefersRedirectOAuth()) {
+      // Deployed hosts use redirect (same-origin authDomain + /__/auth proxy).
+      // Localhost keeps popup so the Firebase emulator / local tooling stay simple.
+      // Never start redirect after a half-finished popup — that causes a second
+      // Google request and can surface redirect_uri_mismatch / blank login.
+      if (!isLocalAuthHost() || prefersRedirectOAuth()) {
         await startGoogleRedirect();
         return;
       }
       const credential = await signInWithPopup(auth, googleProvider);
-      if (!credential?.user) {
-        setError("Google sign-in did not return a session. Try again or use email and password.");
+      if (auth.currentUser || credential?.user) {
+        navigate(destination, { replace: true });
         return;
       }
-      navigate(destination, { replace: true });
+      setError("Google sign-in did not return a session. Try again or use email and password.");
     } catch (err) {
+      if (auth?.currentUser) {
+        navigate(destination, { replace: true });
+        return;
+      }
       if (detectEmbeddedBrowser().embedded) {
         setBrowserHelp(true);
         return;
       }
-      const redirectCodes = new Set([
-        "auth/popup-blocked",
-        "auth/operation-not-supported-in-this-environment",
-        "auth/cancelled-popup-request",
-      ]);
-      if (redirectCodes.has(err.code) || /cross-origin-opener|window\.closed/i.test(String(err.message || ""))) {
+      if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
         try {
           await startGoogleRedirect();
           return;
@@ -342,7 +350,7 @@ function FirebaseAuthForm() {
           console.error("SHOES Google redirect:", redirectError.code);
           showError(redirectError);
         }
-      } else if (err.code === "auth/popup-closed-by-user") {
+      } else if (err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request") {
         showError(err);
       } else {
         console.error("SHOES Google Auth:", err.code);
