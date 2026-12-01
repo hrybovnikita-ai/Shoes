@@ -6,7 +6,6 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
-  getRedirectResult,
   sendPasswordResetEmail,
   sendEmailVerification,
   updateProfile,
@@ -16,8 +15,9 @@ import {
 } from "firebase/auth";
 
 import { auth, googleProvider, firebaseEnabled } from "./firebase";
-import { detectEmbeddedBrowser } from "./auth/embeddedBrowser";
+import { detectEmbeddedBrowser, prefersRedirectOAuth } from "./auth/embeddedBrowser";
 import OpenInBrowserModal from "./auth/OpenInBrowserModal";
+import { rememberOAuthRedirect } from "./auth/oauthSession";
 import { useAuth } from "./auth/AuthContext";
 import { clerkEnabled } from "./auth/config";
 import useDocumentMeta from "./hooks/useDocumentMeta";
@@ -105,13 +105,17 @@ function getErrorMessage(error) {
     "auth/network-request-failed":
       "Network error. Check your internet connection.",
     "auth/popup-blocked":
-      "Google popup was blocked by your browser.",
+      "Google popup was blocked. Retrying with a full-page sign-in…",
     "auth/popup-closed-by-user":
-      "Google sign-in was cancelled.",
+      "Google sign-in was cancelled before it finished. Try again, or use email and password.",
     "auth/cancelled-popup-request":
       "Google sign-in was interrupted. Try again.",
     "auth/unauthorized-domain":
       "Sign-in is not enabled for this web address yet. Please use the main SHOES site.",
+    "auth/redirect-cancelled-by-user":
+      "Google sign-in was cancelled. Try again or use email and password.",
+    "auth/redirect-operation-pending":
+      "Google sign-in is already in progress. Wait a moment, then try again.",
     "auth/operation-not-allowed":
       "This sign-in method is not enabled in Firebase.",
     "auth/invalid-api-key":
@@ -151,6 +155,9 @@ function FirebaseAuthForm() {
   const [errorCode, setErrorCode] = useState("");
   const [notice, setNotice] = useState("");
   const [browserHelp, setBrowserHelp] = useState(false);
+  const { oauthError, clearOauthError } = useAuth();
+  const visibleError = error || oauthError || "";
+  const visibleErrorCode = error ? errorCode : oauthError ? "auth/redirect-failed" : "";
 
   function showError(err) {
     setErrorCode(err?.code || "");
@@ -166,21 +173,6 @@ function FirebaseAuthForm() {
       ? `${from.pathname}${from.search || ""}${from.hash || ""}`
       : "/account";
 
-  // Surfaces errors from a Google sign-in that fell back to a full-page
-  // redirect (success is handled by the auth state listener).
-  useEffect(() => {
-    if (!firebaseEnabled || !auth) return undefined;
-    let active = true;
-    getRedirectResult(auth).catch((err) => {
-      if (!active) return;
-      console.error("SHOES Google redirect:", err.code);
-      showError(err);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   function change(event) {
     const { name, value } = event.target;
 
@@ -192,6 +184,7 @@ function FirebaseAuthForm() {
     setError("");
     setErrorCode("");
     setNotice("");
+    clearOauthError();
   }
 
   function switchTo(next) {
@@ -298,6 +291,12 @@ function FirebaseAuthForm() {
     }
   }
 
+  async function startGoogleRedirect() {
+    rememberOAuthRedirect(destination);
+    setNotice("Redirecting to Google…");
+    await signInWithRedirect(auth, googleProvider);
+  }
+
   async function loginWithGoogle() {
     if (loading) return;
 
@@ -305,6 +304,7 @@ function FirebaseAuthForm() {
     setError("");
     setErrorCode("");
     setNotice("");
+    clearOauthError();
 
     if (detectEmbeddedBrowser().embedded) {
       setBrowserHelp(true);
@@ -314,25 +314,37 @@ function FirebaseAuthForm() {
 
     try {
       await configurePersistence();
-      await signInWithPopup(auth, googleProvider);
-      navigate(destination, { replace: true });
-    } catch (err) {
-      if (detectEmbeddedBrowser().embedded || err.code === "auth/operation-not-supported-in-this-environment") {
-        setBrowserHelp(true);
-        setLoading(false);
+      if (prefersRedirectOAuth()) {
+        await startGoogleRedirect();
         return;
       }
-      // Popups are blocked in some browsers / in-app webviews: fall back to a
-      // full-page redirect.
-      if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+      const credential = await signInWithPopup(auth, googleProvider);
+      if (!credential?.user) {
+        setError("Google sign-in did not return a session. Try again or use email and password.");
+        return;
+      }
+      navigate(destination, { replace: true });
+    } catch (err) {
+      if (detectEmbeddedBrowser().embedded) {
+        setBrowserHelp(true);
+        return;
+      }
+      const redirectCodes = new Set([
+        "auth/popup-blocked",
+        "auth/operation-not-supported-in-this-environment",
+        "auth/cancelled-popup-request",
+      ]);
+      if (redirectCodes.has(err.code) || /cross-origin-opener|window\.closed/i.test(String(err.message || ""))) {
         try {
-          await signInWithRedirect(auth, googleProvider);
+          await startGoogleRedirect();
           return;
         } catch (redirectError) {
           console.error("SHOES Google redirect:", redirectError.code);
           showError(redirectError);
         }
-      } else if (err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request") {
+      } else if (err.code === "auth/popup-closed-by-user") {
+        showError(err);
+      } else {
         console.error("SHOES Google Auth:", err.code);
         showError(err);
       }
@@ -581,10 +593,10 @@ function FirebaseAuthForm() {
               </div>
             )}
 
-            {error && (
+            {visibleError && (
               <div className="auth-error" role="alert" data-testid="auth-error">
-                <p>{error}</p>
-                {["auth/invalid-credential", "auth/invalid-login-credentials", "auth/wrong-password", "auth/user-not-found", "auth/email-already-in-use"].includes(errorCode) && (
+                <p>{visibleError}</p>
+                {["auth/invalid-credential", "auth/invalid-login-credentials", "auth/wrong-password", "auth/user-not-found", "auth/email-already-in-use", "auth/redirect-failed"].includes(visibleErrorCode) && (
                   <div className="auth-error-actions">
                     {!register && (
                       <button type="button" className="auth-link" onClick={resetPassword} disabled={loading}>
@@ -683,14 +695,26 @@ function destinationFrom(location) {
 export default function AuthPage({ mode = "login" }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, ready } = useAuth();
+  const { user, ready, oauthDestination, consumeOauthDestination } = useAuth();
   const legacy = new URLSearchParams(location.search).get("method") === "firebase";
   const destination = clerkEnabled && !legacy ? "/account" : destinationFrom(location);
   useDocumentMeta({ title: mode === "register" ? "Create account" : "Sign in", noindex: true });
 
   useEffect(() => {
-    if (ready && user) navigate(destination, { replace: true });
-  }, [ready, user, destination, navigate]);
+    if (!ready || !user) return;
+    const next = oauthDestination ? consumeOauthDestination() : destination;
+    navigate(next || "/account", { replace: true });
+  }, [ready, user, oauthDestination, consumeOauthDestination, destination, navigate]);
+
+  if (!ready) {
+    return (
+      <main className="auth-page">
+        <div className="auth-container">
+          <p className="auth-success" role="status">Checking sign-in…</p>
+        </div>
+      </main>
+    );
+  }
 
   if (!firebaseEnabled && !clerkEnabled) {
     return (

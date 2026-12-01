@@ -80,10 +80,11 @@ function PageFallback() {
 
 // Protected customer routes
 function RequireAuth({ children }) {
-  const { user, ready } = useAuth();
+  const { user, ready, oauthDestination } = useAuth();
   const location = useLocation();
 
-  if (!ready) {
+  // Wait for Firebase redirect result and avoid bouncing to /login mid-OAuth.
+  if (!ready || (oauthDestination && !user)) {
     return <PageFallback />;
   }
 
@@ -95,6 +96,7 @@ function RequireAuth({ children }) {
         state={{
           from: {
             pathname: location.pathname,
+            search: location.search,
             hash: location.hash,
           },
         }}

@@ -1,12 +1,15 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { onAuthStateChanged, signOut as firebaseSignOut } from "firebase/auth";
+import { getRedirectResult, onAuthStateChanged, signOut as firebaseSignOut } from "firebase/auth";
 import { auth as firebaseAuth, firebaseEnabled } from "../firebase";
+import { clearOAuthPending, hasOAuthPending, takeOAuthRedirect } from "./oauthSession";
 
 // One auth state for the whole app, backed by:
 //  - Firebase Authentication (existing accounts; default), and/or
 //  - Clerk (new sign-in UI), only when VITE_CLERK_PUBLISHABLE_KEY is set.
 // If both sessions exist, Clerk is used for API calls; the backend maps
 // both identities to one SHOES profile only after an explicit link.
+// Firebase Google redirect is resolved here before ready=true so /account
+// is not bounced back to /login while getRedirectResult is still running.
 
 import { clerkEnabled } from "./config";
 const ClerkRoot = clerkEnabled ? lazy(() => import("./ClerkRoot.jsx")) : null;
@@ -28,25 +31,75 @@ function fromFirebase(u) {
   };
 }
 
+function redirectFailureMessage(err) {
+  if (!err) {
+    return "Google sign-in did not finish. Storage may be blocked — try Safari/Chrome outside Telegram, or use email and password.";
+  }
+  const code = err.code || "";
+  if (code === "auth/unauthorized-domain") {
+    return "This site address is not authorized for Google sign-in yet. Use the main SHOES URL or email and password.";
+  }
+  if (code === "auth/missing-or-invalid-nonce" || code === "auth/invalid-credential") {
+    return "Google sign-in expired. Please try Continue with Google again.";
+  }
+  if (code === "auth/account-exists-with-different-credential") {
+    return "This email already uses another sign-in method. Try email and password, or the method you used before.";
+  }
+  if (code === "auth/web-storage-unsupported") {
+    return "Your browser blocks storage needed for Google sign-in. Enable cookies for this site, or use email and password.";
+  }
+  return err.message || `Google sign-in failed${code ? ` (${code})` : ""}. Try again or use email and password.`;
+}
+
 export function AuthProvider({ children }) {
   const [fbUser, setFbUser] = useState(null);
   const [fbReady, setFbReady] = useState(!firebaseEnabled);
+  const [oauthError, setOauthError] = useState("");
+  const [oauthDestination, setOauthDestination] = useState(null);
   const [clerkState, setClerkState] = useState({ ready: !clerkEnabled, user: null });
   const clerkApi = useRef({ getToken: null, signOut: null, clerk: null });
 
   useEffect(() => {
-    if (!firebaseEnabled) return undefined;
-    return onAuthStateChanged(
-      firebaseAuth,
-      (u) => {
-        setFbUser(u);
-        setFbReady(true);
-      },
-      (err) => {
-        console.error("Firebase auth state error:", err?.code || err);
-        setFbReady(true);
+    if (!firebaseEnabled || !firebaseAuth) return undefined;
+    let cancelled = false;
+    let unsub = () => {};
+
+    (async () => {
+      try {
+        const result = await getRedirectResult(firebaseAuth);
+        if (result?.user) {
+          setFbUser(result.user);
+          setOauthDestination(takeOAuthRedirect());
+          setOauthError("");
+        } else if (hasOAuthPending()) {
+          clearOAuthPending();
+          setOauthError(redirectFailureMessage(null));
+        }
+      } catch (err) {
+        clearOAuthPending();
+        console.error("SHOES Google redirect:", err?.code || err);
+        setOauthError(redirectFailureMessage(err));
       }
-    );
+
+      if (cancelled) return;
+
+      unsub = onAuthStateChanged(
+        firebaseAuth,
+        (u) => {
+          setFbUser(u);
+          setFbReady(true);
+        },
+        (err) => {
+          console.error("Firebase auth state error:", err?.code || err);
+          setFbReady(true);
+        }
+      );
+    })();
+
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, []);
 
   const onClerkState = useCallback((state) => {
@@ -66,13 +119,16 @@ export function AuthProvider({ children }) {
 
   const clerkUser = clerkState.user;
   const firebaseUser = fromFirebase(fbUser);
-  const user = clerkUser || firebaseUser;
+  // Prefer Firebase while a Google redirect just completed so Clerk (if enabled)
+  // cannot shadow the new session until the shopper lands on My Account.
+  const user = oauthDestination && firebaseUser ? firebaseUser : clerkUser || firebaseUser;
 
   const getToken = useCallback(async () => {
+    if (oauthDestination && fbUser) return getFirebaseToken();
     if (clerkUser) return getClerkToken();
     if (fbUser) return getFirebaseToken();
     return null;
-  }, [clerkUser, fbUser, getClerkToken, getFirebaseToken]);
+  }, [oauthDestination, clerkUser, fbUser, getClerkToken, getFirebaseToken]);
 
   const signOut = useCallback(async () => {
     const tasks = [];
@@ -80,6 +136,13 @@ export function AuthProvider({ children }) {
     if (clerkApi.current.signOut && clerkUser) tasks.push(clerkApi.current.signOut());
     await Promise.all(tasks);
   }, [clerkUser]);
+
+  const clearOauthError = useCallback(() => setOauthError(""), []);
+  const consumeOauthDestination = useCallback(() => {
+    const next = oauthDestination || "/account";
+    setOauthDestination(null);
+    return next;
+  }, [oauthDestination]);
 
   const value = useMemo(
     () => ({
@@ -89,6 +152,10 @@ export function AuthProvider({ children }) {
       clerkUser,
       firebaseEnabled,
       clerkEnabled,
+      oauthError,
+      oauthDestination,
+      clearOauthError,
+      consumeOauthDestination,
       getToken,
       getFirebaseToken,
       getClerkToken,
@@ -98,7 +165,7 @@ export function AuthProvider({ children }) {
       rawFirebaseUser: fbUser,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fbReady, clerkState, fbUser, getToken, getFirebaseToken, getClerkToken, signOut]
+    [fbReady, clerkState, fbUser, oauthError, oauthDestination, getToken, getFirebaseToken, getClerkToken, signOut, clearOauthError, consumeOauthDestination]
   );
 
   const tree = <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
