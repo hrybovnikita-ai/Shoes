@@ -3,6 +3,8 @@ import { HandleSSOCallback, SignIn, SignUp, useClerk, useSignIn, useSignUp } fro
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion as Motion, useReducedMotion } from "framer-motion";
 import "./CustomAuth.css";
+import { detectEmbeddedBrowser } from "./embeddedBrowser";
+import OpenInBrowserModal from "./OpenInBrowserModal";
 
 async function checked(promise) {
   const result = await promise;
@@ -74,6 +76,7 @@ function CustomAuth({ mode }) {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [error, setError] = useState("");
+  const [browserHelp, setBrowserHelp] = useState(false);
   const [notice, setNotice] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [factor, setFactor] = useState("");
@@ -251,12 +254,16 @@ function CustomAuth({ mode }) {
     </form>
     {step === "credentials" ? <>
       <div className="auth-divider"><span>or</span></div>
-      <button type="button" className="auth-google" disabled={disabled} onClick={() => run(async () => {
+      <button type="button" className="auth-google" disabled={disabled} onClick={() => {
+        if (detectEmbeddedBrowser().embedded) { setBrowserHelp(true); return; }
+        run(async () => {
         clearPasswords();
         await checked((register ? signUp : signIn).sso({ strategy: "oauth_google", redirectUrl: "/account", redirectCallbackUrl: "/login/sso-callback" }));
-      })}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36ZM12 22c2.7 0 4.96-.9 6.62-2.41l-3.24-2.51c-.9.6-2.05.97-3.38.97-2.6 0-4.81-1.76-5.6-4.12H3.05v2.59A10 10 0 0 0 12 22ZM6.4 13.93a6 6 0 0 1 0-3.86V7.48H3.05a10 10 0 0 0 0 9.04l3.35-2.59ZM12 5.95c1.47 0 2.79.5 3.82 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.95 5.48l3.35 2.59A5.99 5.99 0 0 1 12 5.95Z" /></svg>Continue with Google</button>
+      });
+      }}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36ZM12 22c2.7 0 4.96-.9 6.62-2.41l-3.24-2.51c-.9.6-2.05.97-3.38.97-2.6 0-4.81-1.76-5.6-4.12H3.05v2.59A10 10 0 0 0 12 22ZM6.4 13.93a6 6 0 0 1 0-3.86V7.48H3.05a10 10 0 0 0 0 9.04l3.35-2.59ZM12 5.95c1.47 0 2.79.5 3.82 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.95 5.48l3.35 2.59A5.99 5.99 0 0 1 12 5.95Z" /></svg>Continue with Google</button>
       <p className="auth-switch">{register ? "Already registered?" : "New to SHOES?"} <Link aria-disabled={disabled} onClick={e => { if (disabled) e.preventDefault(); }} to={register ? "/login" : "/register"}>{register ? "Sign in" : "Sign up"}</Link></p>
     </> : <button className="auth-link auth-back" type="button" onClick={restart} disabled={disabled}>← Back to {register ? "sign up" : "sign in"}</button>}
+      <OpenInBrowserModal open={browserHelp} onClose={() => setBrowserHelp(false)} />
   </Motion.section>;
 }
 

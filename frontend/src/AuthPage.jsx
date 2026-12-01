@@ -16,6 +16,8 @@ import {
 } from "firebase/auth";
 
 import { auth, googleProvider, firebaseEnabled } from "./firebase";
+import { detectEmbeddedBrowser } from "./auth/embeddedBrowser";
+import OpenInBrowserModal from "./auth/OpenInBrowserModal";
 import { useAuth } from "./auth/AuthContext";
 import { clerkEnabled } from "./auth/config";
 import useDocumentMeta from "./hooks/useDocumentMeta";
@@ -148,6 +150,7 @@ function FirebaseAuthForm() {
   const [error, setError] = useState("");
   const [errorCode, setErrorCode] = useState("");
   const [notice, setNotice] = useState("");
+  const [browserHelp, setBrowserHelp] = useState(false);
 
   function showError(err) {
     setErrorCode(err?.code || "");
@@ -303,11 +306,22 @@ function FirebaseAuthForm() {
     setErrorCode("");
     setNotice("");
 
+    if (detectEmbeddedBrowser().embedded) {
+      setBrowserHelp(true);
+      setLoading(false);
+      return;
+    }
+
     try {
       await configurePersistence();
       await signInWithPopup(auth, googleProvider);
       navigate(destination, { replace: true });
     } catch (err) {
+      if (detectEmbeddedBrowser().embedded || err.code === "auth/operation-not-supported-in-this-environment") {
+        setBrowserHelp(true);
+        setLoading(false);
+        return;
+      }
       // Popups are blocked in some browsers / in-app webviews: fall back to a
       // full-page redirect.
       if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
@@ -647,6 +661,7 @@ function FirebaseAuthForm() {
           All rights reserved.
         </p>
       </div>
+      <OpenInBrowserModal open={browserHelp} onClose={() => setBrowserHelp(false)} />
     </main>
   );
 }

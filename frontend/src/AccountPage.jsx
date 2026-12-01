@@ -10,6 +10,8 @@ import { sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPasswo
 import { saveBlob, shoesAPI } from "./api";
 import { useAuth } from "./auth/AuthContext";
 import { auth as firebaseAuth, googleProvider } from "./firebase";
+import { detectEmbeddedBrowser } from "./auth/embeddedBrowser";
+import OpenInBrowserModal from "./auth/OpenInBrowserModal";
 import ProductImage from "./components/ProductImage";
 import { LinesSkeleton } from "./components/Skeleton";
 import { useToast } from "./components/Toast";
@@ -192,6 +194,7 @@ function LinkAccounts({ me, onLinked }) {
   const { notify } = useToast();
   const [form, setForm] = useState({ email: "", password: "" });
   const [busy, setBusy] = useState(false);
+  const [browserHelp, setBrowserHelp] = useState(false);
   if (!clerkEnabled || !firebaseEnabled || !me) return null;
   if (me.providers.firebase && me.providers.clerk) {
     return <p className="account-note">✓ Your existing SHOES account and your new sign-in are linked.</p>;
@@ -224,7 +227,10 @@ function LinkAccounts({ me, onLinked }) {
         Signed in with the new sign-in as <strong>{clerkUser.email}</strong>. If you had a SHOES account before, sign in to it below once.
         Both sign-ins are verified by our server before anything is linked — nothing is merged automatically.
       </p>
-      <button type="button" className="account-secondary" disabled={busy} onClick={() => link(() => signInWithPopup(firebaseAuth, googleProvider))}>
+      <button type="button" className="account-secondary" disabled={busy} onClick={() => {
+        if (detectEmbeddedBrowser().embedded) { setBrowserHelp(true); return; }
+        link(() => signInWithPopup(firebaseAuth, googleProvider));
+      }}>
         Continue with Google (existing account)
       </button>
       <form
@@ -241,6 +247,7 @@ function LinkAccounts({ me, onLinked }) {
           {busy ? "Linking…" : "Link with e-mail & password"}
         </button>
       </form>
+      <OpenInBrowserModal open={browserHelp} onClose={() => setBrowserHelp(false)} />
     </div>
   );
 }
