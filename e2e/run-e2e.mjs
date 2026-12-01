@@ -147,6 +147,18 @@ await step("payment requires sign-in and keeps the cart", async () => {
   guestOrderId = "NO-GUEST-ORDER";
 });
 
+await step("registration validates password confirmation", async () => {
+  await page.goto(BASE + "/register?method=firebase");
+  await page.locator("#auth-name").fill("E2E Validator");
+  await page.locator("#auth-email").fill(`weak-${Date.now()}@example.com`);
+  await page.locator("#auth-password").fill(password);
+  await page.locator("#auth-confirm").fill(`${password}!`);
+  await page.locator(".auth-submit").click();
+  const err = page.getByTestId("auth-error");
+  await err.waitFor({ timeout: 8000 });
+  assert(/do not match/i.test(await err.innerText()), "expected confirm mismatch error");
+});
+
 await step("register via Firebase emulator", async () => {
   await page.goto(BASE + "/register?method=firebase");
   await page.locator("#auth-name").fill("E2E Account");
@@ -155,6 +167,7 @@ await step("register via Firebase emulator", async () => {
   await page.locator("#auth-confirm").fill(password);
   await page.locator(".auth-submit").click();
   await page.waitForURL((u) => !/\/register/.test(u.pathname), { timeout: 15000 });
+  assert(!/\/login/.test(new URL(page.url()).pathname), "registration should land signed in");
 });
 
 await step("session survives a full reload", async () => {
@@ -230,6 +243,16 @@ await step("wrong password shows reset / Google actions", async () => {
   await err.getByRole("button", { name: "Reset password" }).waitFor();
   await err.getByRole("button", { name: "Continue with Google" }).waitFor();
   await page.screenshot({ path: `${SHOTS}/shoes-auth-wrong-password-1440.png` });
+});
+
+await step("Google sign-in opens Firebase Auth emulator OAuth", async () => {
+  await page.goto(BASE + "/login?method=firebase");
+  const [popup] = await Promise.all([
+    page.waitForEvent("popup", { timeout: 20000 }),
+    page.getByRole("button", { name: "Continue with Google", exact: true }).click(),
+  ]);
+  await popup.waitForURL(/9099\/emulator\/auth|accounts\.google\.com/, { timeout: 20000 });
+  await popup.close();
 });
 
 await step("404 page", async () => {

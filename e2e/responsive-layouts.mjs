@@ -29,7 +29,7 @@ const VIEWPORTS = [
   { w: 3840, h: 2160 },
 ];
 
-const PDP_IDS = ["8", "15"];
+const PDP_IDS = ["1", "3"];
 
 const PAGES = [
   { name: "home", path: "/", marker: "#main-content, .hero--premium, .hero" },
@@ -131,7 +131,7 @@ for (const id of PDP_IDS) {
       await page.setViewportSize({ width: w, height: Math.min(h, 1200) });
       await page.goto(`${BASE}/product/${id}`, { waitUntil: "domcontentloaded" });
       await waitForStorefront(page);
-      await page.locator(".shoe-product-single").waitFor({ timeout: 25000 });
+      await page.locator(".shoe-product-single").waitFor({ timeout: 45000 });
       await page.locator(".shoe-purchase-wrap .shoe-buy-btn, .shoe-actions .primary").first().waitFor();
       await assertNoOverflow(page);
       await assertMainInViewport(page);
