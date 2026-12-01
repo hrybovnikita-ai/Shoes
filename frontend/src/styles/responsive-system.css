@@ -241,6 +241,11 @@ body {
   padding-inline: max(12px, var(--safe-left), var(--safe-right));
   line-height: 1.45;
   overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.announcement__inner {
+  max-width: 100%;
 }
 
 .header {

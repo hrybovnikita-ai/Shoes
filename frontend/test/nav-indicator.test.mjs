@@ -155,6 +155,23 @@ test("primary nav indicator stays vertically stable during rapid route changes",
   await page.close();
 });
 
+test("announcement messages wrap without clipping at 320px", async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 } });
+  await page.goto(`${base}/__nav_test`, { waitUntil: "networkidle" });
+  const clipped = await page.evaluate(() => {
+    const msgs = [...document.querySelectorAll(".announcement__msg")];
+    const root = document.documentElement;
+    return msgs.some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width <= 0 || r.right > root.clientWidth + 1;
+    });
+  });
+  assert.ok(!clipped, "announcement lines should stay within viewport");
+  const lines = await page.locator(".announcement__msg").count();
+  assert.equal(lines, 2);
+  await page.close();
+});
+
 test("mobile drawer stacks above scrim, shows links, and closes on navigate", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(`${base}/__nav_test`, { waitUntil: "networkidle" });

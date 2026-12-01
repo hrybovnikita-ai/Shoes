@@ -164,10 +164,14 @@ export default function SiteHeader({ go, path, cartCount, favoritesCount, onOpen
           />
         )}
       </AnimatePresence>
-      <div className="announcement">
-        FREE SHIPPING ON ORDERS OVER $150
-        <span>✦</span>
-        NEW COLLECTION AVAILABLE NOW
+      <div className="announcement" role="status" aria-live="polite">
+        <span className="announcement__inner">
+          <span className="announcement__msg">FREE SHIPPING ON ORDERS OVER $150</span>
+          <span className="announcement__sep" aria-hidden="true">
+            ✦
+          </span>
+          <span className="announcement__msg">NEW COLLECTION AVAILABLE NOW</span>
+        </span>
       </div>
       <header className={`header${mobileMenu ? " header--menu-open" : ""}`}>
         <nav className="nav container" aria-label="Main">

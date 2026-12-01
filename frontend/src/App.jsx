@@ -38,6 +38,7 @@ import "./styles/rounded.css";
 import "./styles/collection-toolbar.css";
 import "./styles/responsive-system.css";
 import "./styles/layout-fluid-wide.css";
+import "./styles/mobile-ui.css";
 
 // Lazy-loaded pages
 const ProductPage = lazy(() => import("./ProductPage"));

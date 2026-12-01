@@ -1,0 +1,269 @@
+/* SHOES — Mobile UI optimization (320px–2560px) */
+
+html {
+  overflow-x: clip;
+  scroll-padding-top: calc(var(--header-stack) + var(--safe-top) + 6px);
+}
+
+body,
+#root,
+.app {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* Dynamic header stack (announcement + nav) */
+@media (max-width: 560px) {
+  :root {
+    --header-stack: calc(62px + 64px);
+    --grid-gap: 10px;
+    --card-min: clamp(148px, 46vw, 200px);
+  }
+}
+
+@media (min-width: 561px) and (max-width: 1024px) {
+  :root {
+    --header-stack: calc(46px + 72px);
+  }
+}
+
+/* Announcement — no horizontal clip */
+.announcement {
+  padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, var(--safe-left), var(--safe-right)) 10px;
+  font-size: clamp(0.62rem, 2.8vw, 0.72rem);
+  font-weight: 800;
+  letter-spacing: clamp(0.04em, 0.35vw, 0.12em);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.announcement__inner {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 14px;
+  max-width: min(100%, 52rem);
+  margin: 0 auto;
+}
+
+.announcement__msg {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.announcement span.announcement__sep {
+  margin: 0;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+@media (max-width: 560px) {
+  .announcement__inner {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .announcement__sep {
+    display: none;
+  }
+}
+
+/* Header / nav — prevent 320px overflow */
+@media (max-width: 1024px) {
+  .header .nav {
+    min-height: clamp(58px, 14vw, 72px);
+    gap: clamp(4px, 1.2vw, 12px);
+  }
+
+  .nav-actions {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: clamp(4px, 1vw, 8px);
+  }
+
+  .logo {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 42vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 380px) {
+  .header .nav.container {
+    padding-inline: max(10px, var(--safe-left), var(--safe-right));
+  }
+
+  .menu-btn {
+    padding-inline: 10px;
+  }
+}
+
+/* Footer */
+@media (max-width: 768px) {
+  .app .site-footer .footer-grid {
+    gap: clamp(20px, 4vw, 28px);
+  }
+
+  .app .site-footer .footer-col a,
+  .app .site-footer .footer-col button {
+    min-height: var(--touch-min);
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .app .site-footer {
+    padding-bottom: max(72px, calc(56px + var(--safe-bottom)));
+  }
+}
+
+/* Main content — keep clear of Live Support FAB */
+@media (max-width: 1024px) {
+  #main-content {
+    padding-bottom: max(8px, var(--safe-bottom));
+  }
+
+  .app .checkout-shell,
+  .app .payment-shell,
+  .app .success-container,
+  .app .account-container,
+  .app .shoe-product-page {
+    padding-bottom: max(88px, calc(72px + var(--safe-bottom)));
+  }
+
+  .drawer,
+  .cart-drawer {
+    padding-bottom: max(24px, var(--safe-bottom));
+  }
+
+  .cart-drawer .drawer-foot,
+  .checkout-bar,
+  .shoe-sticky-buy {
+    padding-bottom: max(12px, var(--safe-bottom));
+  }
+}
+
+/* Live Support — compact on narrow phones, stay off CTAs */
+@media (max-width: 480px) {
+  .support-fab {
+    padding: 10px 14px;
+    font-size: 0.82rem;
+    max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 24px);
+  }
+
+  .support-fab > span:first-child {
+    max-width: 9ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Forms — touch-friendly */
+@media (max-width: 1024px) {
+  .app input:not([type="checkbox"]):not([type="radio"]),
+  .app select,
+  .app textarea,
+  .app .auth-form input,
+  .app .checkout-form-glass input,
+  .app .payment-shell input,
+  .app .commerce-fields input,
+  .app .commerce-fields select {
+    min-height: var(--touch-min);
+    font-size: max(16px, 1rem);
+  }
+
+  .app .primary,
+  .app button.pill,
+  .app .ghost,
+  .app .shoe-buy-btn {
+    min-height: var(--touch-min);
+    touch-action: manipulation;
+  }
+}
+
+/* Account / notifications */
+@media (max-width: 768px) {
+  .account-tabs {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    padding-bottom: 4px;
+    mask-image: linear-gradient(90deg, #000 92%, transparent);
+  }
+
+  .account-tabs button,
+  .account-tabs a {
+    flex: 0 0 auto;
+    min-height: var(--touch-min);
+    white-space: nowrap;
+  }
+
+  .notif-dropdown {
+    width: min(100vw - var(--safe-left) - var(--safe-right) - 20px, 420px);
+    max-height: min(70dvh, 520px);
+    right: max(10px, var(--safe-right));
+  }
+
+  .notif-list li,
+  .notif-page-list li {
+    min-height: var(--touch-min);
+  }
+}
+
+/* Order tracking */
+@media (max-width: 600px) {
+  .order-timeline,
+  .track-order-form {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .order-timeline__step {
+    padding-inline: max(0px, var(--safe-left));
+  }
+}
+
+/* Product / shop */
+@media (max-width: 430px) {
+  .app .product-card .product-title,
+  .app .product-card h3 {
+    font-size: clamp(0.82rem, 3.6vw, 0.95rem);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .app #shop .filter-bar {
+    gap: 10px;
+  }
+}
+
+/* Hero CTA row */
+@media (max-width: 520px) {
+  .app .hero.hero--premium .hero-actions {
+    flex-direction: column;
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .app .hero.hero--premium .hero-actions .primary,
+  .app .hero.hero--premium .hero-actions .ghost {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* Smooth micro-interactions (respect reduced motion) */
+@media (prefers-reduced-motion: no-preference) {
+  .nav-links.open,
+  .drawer,
+  .cart-drawer,
+  .support-panel {
+    transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
+  }
+}

@@ -305,8 +305,18 @@
 }
 
 /* ——— Overflow guard (no horizontal scroll) ——— */
-.app main.container {
+html,
+body,
+.app {
   overflow-x: clip;
+}
+
+.app main,
+.app main.container,
+#main-content {
+  overflow-x: clip;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .app img,
