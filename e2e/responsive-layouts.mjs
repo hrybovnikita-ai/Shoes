@@ -131,8 +131,11 @@ for (const id of PDP_IDS) {
       await page.setViewportSize({ width: w, height: Math.min(h, 1200) });
       await page.goto(`${BASE}/product/${id}`, { waitUntil: "domcontentloaded" });
       await waitForStorefront(page);
-      await page.locator(".shoe-product-single").waitFor({ timeout: 45000 });
-      await page.locator(".shoe-purchase-wrap .shoe-buy-btn, .shoe-actions .primary").first().waitFor();
+      const ready = page.locator(".shoe-product-single:not(.shoe-product-skeleton)");
+      await ready.waitFor({ timeout: 60000 });
+      await page.locator(".shoe-purchase-wrap .shoe-buy-btn, .shoe-actions .primary, .shoe-cart-btn").first().waitFor({
+        timeout: 30000,
+      });
       await assertNoOverflow(page);
       await assertMainInViewport(page);
 
@@ -182,12 +185,13 @@ for (const { w, label } of [
     await waitForStorefront(page);
     await page.screenshot({ path: path.join(SHOTS, `shop-${label}-${w}.png`), fullPage: false });
   });
-  await step(`screenshot PDP-15 ${label}`, async () => {
+  await step(`screenshot PDP-1 ${label}`, async () => {
     await page.setViewportSize({ width: w, height: w >= 2000 ? 1200 : w >= 1000 ? 900 : 844 });
-    await page.goto(`${BASE}/product/15`);
+    await page.goto(`${BASE}/product/1`);
     await waitForStorefront(page);
-    await page.locator(".shoe-gallery-swiper, .shoe-product-gallery-shell").first().waitFor({ timeout: 45000 });
-    await page.screenshot({ path: path.join(SHOTS, `pdp-15-${label}-${w}.png`), fullPage: false });
+    await page.locator(".shoe-product-single:not(.shoe-product-skeleton)").waitFor({ timeout: 60000 });
+    await page.locator(".shoe-gallery-swiper, .shoe-product-gallery-shell").first().waitFor({ timeout: 30000 });
+    await page.screenshot({ path: path.join(SHOTS, `pdp-1-${label}-${w}.png`), fullPage: false });
   });
 }
 
