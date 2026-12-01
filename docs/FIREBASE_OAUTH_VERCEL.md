@@ -19,12 +19,17 @@ These cannot be done from the repo; without them Google returns `redirect_uri_mi
    - `shoes.is-a.dev` (when live)
    - any stable preview host you use for OAuth testing
 
-2. **Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Web client** (the client Firebase created for the project)  
+2. **Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Web client**  
+   Project number `487011622803`. Client id ends with `…p60q.apps.googleusercontent.com` (Firebase “Web client”).
+
    Authorized JavaScript origins:
    - `https://shoes-red-alpha.vercel.app`
-   Authorized redirect URIs (trailing path required):
+
+   Authorized redirect URIs (exact match required; trailing `/__/auth/handler` is required):
    - `https://shoes-red-alpha.vercel.app/__/auth/handler`
    - `https://shoes-store-5606a.firebaseapp.com/__/auth/handler` (keep the default)
+
+   Without the Vercel handler URI, Google shows **Error 400: redirect_uri_mismatch** (verified 2026-12-01 against production after the same-origin proxy shipped).
 
 3. Confirm **Google** is enabled under Authentication → Sign-in method.
 
