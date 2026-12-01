@@ -16,6 +16,8 @@ if (!["127.0.0.1", "localhost"].includes(u.hostname) || !u.pathname.endsWith("_t
   throw new Error("Refusing to run tests against a non-local or non-*_test database");
 }
 
+require("node:test").after(async () => { await require("../commerce/redis").close(); });
+
 const { pool, seedProducts } = require("../db");
 const { migrate } = require("../lib/migrate");
 const auth = require("../lib/auth");

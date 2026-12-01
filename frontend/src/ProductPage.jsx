@@ -42,71 +42,28 @@ function ProductDetails({
   const navigate = useNavigate();
   const { id } = useParams();
   const catalogProduct = products.find((item) => String(item.id) === String(id));
-  const [fallbackProduct, setFallbackProduct] = useState(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState("");
-  const [notFound, setNotFound] = useState(false);
-
-  const product = catalogProduct || fallbackProduct;
-
-  useEffect(() => {
-    setFallbackProduct(null);
-    setDetailError("");
-    setNotFound(false);
-    setDetailLoading(false);
-  }, [id]);
+  const [detail, setDetail] = useState(null);
+  const product = catalogProduct || detail?.product;
+  const detailLoading = !catalogProduct && !loading && !catalogOffline && !catalogError && !detail;
+  const detailError = catalogError || detail?.error || "";
+  const notFound = Boolean(detail?.notFound);
 
   useEffect(() => {
-    if (catalogProduct) {
-      setFallbackProduct(null);
-      setNotFound(false);
-      setDetailError("");
-      return undefined;
-    }
-    if (loading) return undefined;
-    if (catalogOffline || catalogError) {
-      setDetailError(
-        catalogError || "Cannot reach the SHOES server. Check your connection and try again.",
-      );
-      return undefined;
-    }
-
+    if (catalogProduct || loading || catalogOffline || catalogError) return undefined;
     let active = true;
-    setDetailLoading(true);
-    setDetailError("");
-    setNotFound(false);
-
-    (async () => {
-      try {
-        const data = await shoesAPI.getProduct(id);
-        if (!active) return;
-        if (data?.product) {
-          setFallbackProduct({ ...data.product, fromApi: true });
-          setNotFound(false);
-        } else {
-          setNotFound(true);
-        }
-      } catch (error) {
-        if (!active) return;
-        if (error?.status === 404) {
-          setNotFound(true);
-          setDetailError("");
-        } else if (isConnectionFailure(error?.status)) {
-          setDetailError(
-            error?.message ||
-              "The SHOES API is temporarily unavailable. Start the backend on port 5000, then try again.",
-          );
-        } else {
-          setDetailError(error?.message || "Could not load this product.");
-        }
-      } finally {
-        if (active) setDetailLoading(false);
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
+    shoesAPI.getProduct(id).then((data) => {
+      if (active) setDetail(data?.product
+        ? { product: { ...data.product, fromApi: true } }
+        : { notFound: true });
+    }).catch((error) => {
+      if (!active) return;
+      setDetail(error?.status === 404 ? { notFound: true } : {
+        error: error?.message || (isConnectionFailure(error?.status)
+          ? "The store is temporarily unavailable. Please try again."
+          : "Could not load this product."),
+      });
+    });
+    return () => { active = false; };
   }, [id, catalogProduct, loading, catalogOffline, catalogError]);
 
   const inventory = useInventory(product?.id);

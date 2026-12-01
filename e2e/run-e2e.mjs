@@ -49,9 +49,22 @@ async function fillCheckout(p, { name = "E2E Tester", mail } = {}) {
   await p.locator('input[name="postalCode"]').fill("01001");
 }
 
-async function payOnPaymentPage(p) {
+async function payOnPaymentPage(p, { declineFirst = false, wallet = "card" } = {}) {
   await p.getByTestId("checkout-continue").click();
   await p.waitForURL(/\/checkout\/payment/, { timeout: 15000 });
+  await p.getByText(/Demo store|Demo payment/i).first().waitFor();
+  if (declineFirst) {
+    await p.getByTestId("demo-card-number").fill("4000000000000002");
+    await p.getByTestId("payment-pay").click();
+    const alert = p.getByRole("alert");
+    await alert.waitFor({ timeout: 5000 });
+    assert(/declined/i.test(await alert.innerText()), "decline not shown");
+    assert(/\/checkout\/payment/.test(p.url()), "left payment after decline");
+    await p.getByTestId("demo-card-number").fill("4242424242424242");
+  }
+  if (wallet !== "card") {
+    await p.getByTestId(`demo-wallet-${wallet}`).click();
+  }
   await p.getByTestId("payment-pay").click();
   await p.waitForURL(/\/success/, { timeout: 30000 });
 }
@@ -122,7 +135,7 @@ await step("checkout validation blocks empty form", async () => {
 
 await step("guest demo checkout", async () => {
   await fillCheckout(page, { mail: "guest-e2e@example.com" });
-  await payOnPaymentPage(page);
+  await payOnPaymentPage(page, { declineFirst: true });
   guestOrderId = (await page.getByTestId("order-number").innerText()).trim();
   assert(guestOrderId.length > 8, "no order number");
   assert(/demo/i.test(await page.getByTestId("payment-status").innerText()), "payment status not demo");
@@ -166,7 +179,7 @@ await step("signed-in demo order appears in My Orders", async () => {
   await page.waitForURL(/\/checkout/);
   await page.getByTestId("checkout-total").waitFor();
   await fillCheckout(page);
-  await payOnPaymentPage(page);
+  await payOnPaymentPage(page, { wallet: "apple" });
   userOrderId = (await page.getByTestId("order-number").innerText()).trim();
   await page.goto(BASE + "/account#orders");
   await page.getByTestId("order-card").first().waitFor({ timeout: 10000 });
@@ -220,7 +233,7 @@ await step("404 page", async () => {
 });
 
 // Responsive screenshots
-const widths = [320, 390, 768, 1024, 1440];
+const widths = [375, 390, 768, 1024, 1440, 1920, 2560, 3840];
 const pages = [["home", "/"], ["product", "/product/1"], ["checkout", "/checkout"], ["login", "/login"]];
 await step("responsive screenshots + no horizontal overflow", async () => {
   const overflow = [];

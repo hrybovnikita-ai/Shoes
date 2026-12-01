@@ -32,8 +32,21 @@ export default function RewardsPanel() {
   }, [getToken]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    (async () => {
+    try {
+      const token = await getToken();
+      const data = await shoesAPI.getLoyalty(token);
+      if (!cancelled) setAccount(data.account);
+      if (!cancelled) setLedger(data.ledger || []);
+    } catch (e) {
+      if (!cancelled) setError(e.message);
+    } finally {
+      if (!cancelled) setLoading(false);
+    }
+    })();
+    return () => { cancelled = true; };
+  }, [getToken]);
 
   async function redeem() {
     setBusy(true);

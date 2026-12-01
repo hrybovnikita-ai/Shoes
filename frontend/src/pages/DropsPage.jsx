@@ -10,7 +10,7 @@ import { formatDate } from "../lib/format";
 import "../styles/feature-hub.css";
 
 function useCountdown(targetIso) {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
@@ -97,8 +97,20 @@ export default function DropsPage() {
   }, [getToken, isSignedIn, notify]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+    try {
+      const token = isSignedIn ? await getToken() : null;
+      const data = await shoesAPI.dropsCalendar({}, token);
+      if (!cancelled) setDrops(data.drops || []);
+    } catch (err) {
+      if (!cancelled) notify(err.message, { type: "error" });
+    } finally {
+      if (!cancelled) setLoading(false);
+    }
+    })();
+    return () => { cancelled = true; };
+  }, [getToken, isSignedIn, notify]);
 
   async function toggleWaitlist(drop) {
     if (!isSignedIn) return navigate("/login");

@@ -5,8 +5,7 @@
   Creates a real order with `payment_provider='demo'`, `payment_status='demo'`. No money moves.
 * **Stripe Checkout, TEST MODE** — enabled only when the backend has both
   `STRIPE_SECRET_KEY` (`sk_test_…`) and `STRIPE_WEBHOOK_SECRET`.
-  Live keys (`sk_live_…`) are refused unless `STRIPE_LIVE_MODE_APPROVED=true`
-  — do not set that without an explicit decision.
+  Live keys (`sk_live_…`) are always refused. SHOES does not take live card payments.
 * Lemon Squeezy is **not** used (merchant-of-record for digital goods; not suitable
   for physical sneakers without confirming eligibility).
 

@@ -65,12 +65,17 @@ async function stripeOrder(promoCode = "WELCOME15") {
   return r;
 }
 
-test("config reports Stripe test mode; live keys are refused", () => {
+test("config reports Stripe test mode; live keys are refused even if approval is set", () => {
   assert.deepEqual(stripeLib.stripeStatus(), { enabled: true, mode: "test" });
   const prev = process.env.STRIPE_SECRET_KEY;
+  const prevApproval = process.env.STRIPE_LIVE_MODE_APPROVED;
   process.env.STRIPE_SECRET_KEY = "sk_live_should_be_refused";
+  process.env.STRIPE_LIVE_MODE_APPROVED = "true";
   assert.equal(stripeLib.stripeStatus().enabled, false);
+  assert.match(stripeLib.stripeStatus().reason, /live/i);
   process.env.STRIPE_SECRET_KEY = prev;
+  if (prevApproval === undefined) delete process.env.STRIPE_LIVE_MODE_APPROVED;
+  else process.env.STRIPE_LIVE_MODE_APPROVED = prevApproval;
 });
 
 test("stripe checkout creates a pending order and a hosted session with exact amounts", async () => {

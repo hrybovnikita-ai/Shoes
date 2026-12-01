@@ -44,8 +44,24 @@ export default function SafetyCenterPage() {
   }, [getToken, isSignedIn, notify]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+    try {
+      const pol = await shoesAPI.safetyPolicy();
+      if (!cancelled) setPolicy(pol.policy);
+      if (!cancelled) setStats(pol.stats);
+      if (isSignedIn) {
+        const token = await getToken();
+        const [r, b] = await Promise.all([shoesAPI.mySafetyReports(token), shoesAPI.myBlocks(token)]);
+        if (!cancelled) setReports(r.reports || []);
+        if (!cancelled) setBlocks(b.blocks || []);
+      }
+    } catch (err) {
+      if (!cancelled) notify(err.message, { type: "error" });
+    }
+    })();
+    return () => { cancelled = true; };
+  }, [getToken, isSignedIn, notify]);
 
   async function submitReport(e) {
     e.preventDefault();

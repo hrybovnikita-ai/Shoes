@@ -33,8 +33,20 @@ export default function CommunityProfilePage() {
   }, [getToken, handle, isSignedIn]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+    try {
+      const token = isSignedIn ? await getToken() : null;
+      const res = await shoesAPI.communityProfile(handle, token);
+      if (!cancelled) setData(res);
+    } catch (err) {
+      if (!cancelled) setError(err.message);
+    } finally {
+      if (!cancelled) setLoading(false);
+    }
+    })();
+    return () => { cancelled = true; };
+  }, [getToken, handle, isSignedIn]);
 
   const profile = data?.profile;
 

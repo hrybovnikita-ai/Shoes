@@ -109,7 +109,9 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
     [products],
   );
   const [priceMin, setPriceMin] = useState(0);
-  const [priceMax, setPriceMax] = useState(300);
+  const [selectedPriceMax, setSelectedPriceMax] = useState(null);
+  const priceMax = Math.min(selectedPriceMax ?? priceMaxCap, priceMaxCap);
+  const setPriceMax = (value) => setSelectedPriceMax(value >= priceMaxCap ? null : value);
 
   useDocumentMeta({
     title: location.pathname === "/shop" ? "Shop Sneakers" : undefined,
@@ -129,9 +131,6 @@ export default function HomePage({ catalog, favorites, onFavorite, onOpen, onQui
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname, location.search]);
 
-  useEffect(() => {
-    setPriceMax((prev) => (prev >= priceMaxCap || prev === 300 ? priceMaxCap : Math.min(prev, priceMaxCap)));
-  }, [priceMaxCap]);
   const brands = useMemo(() => {
     const live = [...new Set(products.map((p) => p.brand))].sort();
     return live.length ? live : brandFilters;

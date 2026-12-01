@@ -1102,7 +1102,7 @@ const stripeWebhook = wrap(async (req, res) => {
     log.warn("stripe.webhook_bad_signature");
     return fail(res, 400, "Invalid Stripe signature");
   }
-  if (event.livemode && process.env.STRIPE_LIVE_MODE_APPROVED !== "true") {
+  if (event.livemode) {
     log.warn("stripe.live_event_refused", { eventId: event.id });
     return fail(res, 400, "Live-mode events are not accepted");
   }

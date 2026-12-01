@@ -50,11 +50,11 @@ test("migrate rejects modified file after apply (checksum guard)", async () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test("listMigrationFiles: sixteen migrations; status clean after full apply", async () => {
+test("listMigrationFiles: twenty migrations; status clean after full apply", async () => {
   const files = listMigrationFiles();
-  assert.equal(files.length, 16);
+  assert.equal(files.length, 20);
   await migrate(pool);
   const st = await status(pool);
-  assert.equal(st.length, 16);
+  assert.equal(st.length, 20);
   assert.ok(st.every((m) => m.applied && !m.checksumMismatch));
 });

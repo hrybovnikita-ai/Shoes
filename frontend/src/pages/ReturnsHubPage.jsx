@@ -52,8 +52,24 @@ export default function ReturnsHubPage() {
   }, [getToken, isSignedIn]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+    if (!isSignedIn) {
+      if (!cancelled) setLoading(false);
+      return;
+    }
+    try {
+      const token = await getToken();
+      const data = await shoesAPI.getReturns(token);
+      if (!cancelled) setReturns(data.returns || []);
+    } catch (err) {
+      if (!cancelled) setError(err.message);
+    } finally {
+      if (!cancelled) setLoading(false);
+    }
+    })();
+    return () => { cancelled = true; };
+  }, [getToken, isSignedIn]);
 
   return (
     <main className="returns-hub-page" id="main-content">

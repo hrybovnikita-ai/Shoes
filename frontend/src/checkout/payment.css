@@ -77,7 +77,7 @@
 
 .payment-wallets {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 12px;
   margin-bottom: 18px;
 }
@@ -105,6 +105,11 @@
 .payment-wallet-btn.google {
   background: #fff;
   color: #111;
+}
+
+.payment-wallet-btn.card {
+  background: rgba(183, 255, 53, 0.08);
+  color: #f4f4f4;
 }
 
 .payment-wallet-btn:hover:not(:disabled) {

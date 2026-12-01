@@ -3,7 +3,7 @@
 // request bodies to it; known sensitive keys are redacted defensively anyway.
 
 const LEVELS = { debug: 10, info: 20, warn: 30, error: 40, silent: 100 };
-const SENSITIVE = /(authorization|token|secret|password|cookie|api[_-]?key|database_url|card|cvv|signature)/i;
+const SENSITIVE = /(authorization|token|secret|password|cookie|api[_-]?key|database_url|card|cvv|cvc|pan|signature)/i;
 
 function currentLevel() {
   const fallback = process.env.NODE_ENV === "test" ? "silent" : "info";
@@ -11,7 +11,8 @@ function currentLevel() {
 }
 
 function redact(value, depth = 0) {
-  if (value == null || depth > 4) return value;
+  if (value == null) return value;
+  if (depth > 4) return "[truncated]";
   if (value instanceof Error) {
     return { name: value.name, message: value.message, code: value.code };
   }

@@ -79,8 +79,24 @@ export default function CommunityPage() {
   }, [getToken, isSignedIn]);
 
   useEffect(() => {
-    loadFeed();
-  }, [loadFeed]);
+    let cancelled = false;
+    (async () => {
+    try {
+      const token = isSignedIn ? await getToken() : null;
+      const [feedRes, trendRes] = await Promise.all([
+        shoesAPI.communityFeed({ limit: 24 }, token),
+        shoesAPI.communityTrending(10, token),
+      ]);
+      if (!cancelled) setFeed(feedRes.posts || []);
+      if (!cancelled) setTrending(trendRes.posts || []);
+    } catch (err) {
+      if (!cancelled) setError(err.message);
+    } finally {
+      if (!cancelled) setLoading(false);
+    }
+    })();
+    return () => { cancelled = true; };
+  }, [getToken, isSignedIn]);
 
   async function onSearch(e) {
     e.preventDefault();

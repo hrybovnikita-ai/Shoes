@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { shoesAPI } from "../api";
 import { useAuth } from "../auth/AuthContext";
@@ -9,7 +9,8 @@ import { cents } from "../lib/format";
 import { calculateTotals, isValidPromoCode, normalizePromoCode, toCents } from "../lib/pricing";
 import { getSavedPromo, savePromo } from "../lib/promo";
 import { KEYS } from "../lib/storage";
-import { clearCheckoutSession, readCheckoutSession } from "./checkoutSession";
+import { clearCheckoutSession, readCheckoutSession, saveCheckoutSession } from "./checkoutSession";
+import { validateDemoCard } from "./demoPayment";
 import OrderSummary from "./OrderSummary";
 import { applyPromoCode } from "./promoCheckout";
 import "../CheckoutPage.css";
@@ -40,7 +41,7 @@ export default function PaymentPage({ config }) {
   const { notify } = useToast();
   const { user, ready, getToken } = useAuth();
   const [session] = useState(() => readCheckoutSession());
-  const stripeAvailable = Boolean(config?.features?.stripeCheckout);
+  const stripeAvailable = Boolean(config?.features?.stripeCheckout && config?.payments?.mode === "test");
 
   useDocumentMeta({ title: "Payment", noindex: true });
 
@@ -51,6 +52,7 @@ export default function PaymentPage({ config }) {
   const [wallet, setWallet] = useState("card");
   const [paymentMethod, setPaymentMethod] = useState("demo");
   const [card, setCard] = useState(DEMO_CARD);
+  const submitting = useRef(false);
   const [phase, setPhase] = useState("idle");
   const [serverError, setServerError] = useState("");
   const [hold, setHold] = useState(session?.hold || null);
@@ -110,11 +112,17 @@ export default function PaymentPage({ config }) {
     const result = await shoesAPI.reserve(key, lines, token);
     const next = { ...result.reservation, signature };
     setHold(next);
+    if (!saveCheckoutSession({ ...session, hold: next })) throw new Error("Could not save the checkout reservation. Please try again.");
     return next;
   }
 
   async function placeOrder() {
-    if (!session?.form || phase !== "idle" || !ready) return;
+    if (!session?.form || submitting.current || phase !== "idle" || !ready || quote.loading || quote.error) return;
+    if (paymentMethod === "demo" && wallet === "card") {
+      const error = validateDemoCard(card);
+      if (error) { setServerError(error); return; }
+    }
+    submitting.current = true;
     setServerError("");
     setPhase("processing");
     try {
@@ -169,6 +177,7 @@ export default function PaymentPage({ config }) {
         },
       });
     } catch (err) {
+      submitting.current = false;
       setPhase("idle");
       setServerError(err.message || "Unable to place your order.");
       notify(err.message || "Unable to place your order.", { type: "error" });
@@ -213,13 +222,14 @@ export default function PaymentPage({ config }) {
           >
             <h2>Payment method</h2>
             <div className="payment-demo-banner" role="note">
-              Demo store — no real money is charged. Card details stay in your browser and are never sent to SHOES.
+              Demo store — no real money is charged. Use only the demo numbers below; never enter real card details. These fields are never stored or sent to SHOES.
             </div>
 
             <div className="payment-wallets" role="group" aria-label="Simulated wallets">
               <button
                 type="button"
                 className={`payment-wallet-btn apple ${wallet === "apple" ? "active" : ""}`}
+                data-testid="demo-wallet-apple"
                 onClick={() => {
                   setWallet("apple");
                   setPaymentMethod("demo");
@@ -227,11 +237,12 @@ export default function PaymentPage({ config }) {
                 disabled={phase !== "idle"}
               >
                 <span> Pay</span>
-                <span className="payment-wallet-badge">Simulated</span>
+                <span className="payment-wallet-badge">Demo</span>
               </button>
               <button
                 type="button"
                 className={`payment-wallet-btn google ${wallet === "google" ? "active" : ""}`}
+                data-testid="demo-wallet-google"
                 onClick={() => {
                   setWallet("google");
                   setPaymentMethod("demo");
@@ -239,26 +250,45 @@ export default function PaymentPage({ config }) {
                 disabled={phase !== "idle"}
               >
                 <span>G Pay</span>
-                <span className="payment-wallet-badge">Simulated</span>
+                <span className="payment-wallet-badge">Demo</span>
+              </button>
+              <button
+                type="button"
+                className={`payment-wallet-btn card ${wallet === "card" ? "active" : ""}`}
+                data-testid="demo-wallet-card"
+                onClick={() => {
+                  setWallet("card");
+                  setPaymentMethod("demo");
+                }}
+                disabled={phase !== "idle"}
+              >
+                <span>Demo card</span>
+                <span className="payment-wallet-badge">Visa / MC</span>
               </button>
             </div>
 
-            <div className="payment-divider">Or pay with card (demo)</div>
+            {wallet === "card" && (
+            <p className="muted small">Visa: 4242 4242 4242 4242 · Mastercard: 5555 5555 5555 4444 · Decline: 4000 0000 0000 0002. Use a future expiry and security code 123.</p>
+            )}
+            {wallet === "card" && <div className="payment-divider">Pay with demo card</div>}
+            {wallet !== "card" && <div className="payment-divider">Simulated wallet — no real charge</div>}
 
+            {wallet === "card" && (
             <div className="payment-brands" aria-hidden="true">
               <span className="payment-brand-pill visa">VISA</span>
               <span className="payment-brand-pill mc">MASTERCARD</span>
             </div>
+            )}
 
             <motion.form
               className="payment-fields"
               onSubmit={(e) => {
                 e.preventDefault();
-                setWallet("card");
-                setPaymentMethod("demo");
                 void placeOrder();
               }}
             >
+              {wallet === "card" && (
+                <>
               <label>
                 Cardholder name
                 <input
@@ -267,8 +297,9 @@ export default function PaymentPage({ config }) {
                     setWallet("card");
                     setCard((c) => ({ ...c, name: e.target.value }));
                   }}
-                  autoComplete="cc-name"
+                  autoComplete="off"
                   placeholder="Full name"
+                  data-testid="demo-card-name"
                 />
               </label>
               <label>
@@ -280,8 +311,9 @@ export default function PaymentPage({ config }) {
                     setCard((c) => ({ ...c, number: formatCardNumber(e.target.value) }));
                   }}
                   inputMode="numeric"
-                  autoComplete="cc-number"
+                  autoComplete="off"
                   placeholder="0000 0000 0000 0000"
+                  data-testid="demo-card-number"
                 />
               </label>
               <div className="payment-fields-row">
@@ -294,24 +326,29 @@ export default function PaymentPage({ config }) {
                       setCard((c) => ({ ...c, expiry: formatExpiry(e.target.value) }));
                     }}
                     inputMode="numeric"
-                    autoComplete="cc-exp"
+                    autoComplete="off"
                     placeholder="MM / YY"
+                    data-testid="demo-card-expiry"
                   />
                 </label>
                 <label>
                   Security code
                   <input
+                    type="password"
                     value={card.cvc}
                     onChange={(e) => {
                       setWallet("card");
                       setCard((c) => ({ ...c, cvc: e.target.value.replace(/\D/g, "").slice(0, 4) }));
                     }}
                     inputMode="numeric"
-                    autoComplete="cc-csc"
+                    autoComplete="off"
                     placeholder="CVC"
+                    data-testid="demo-card-cvc"
                   />
                 </label>
               </div>
+                </>
+              )}
 
               <div className="promo-section gift-section">
                 <label htmlFor="gift-card-code">Gift card code (optional)</label>
@@ -392,9 +429,9 @@ export default function PaymentPage({ config }) {
                 <strong data-testid="payment-total">{cents(totals.totalCents)}</strong>
               </div>
 
-              {serverError && (
-                <p className="checkout-error" role="alert">
-                  {serverError}
+              {(serverError || quote.error) && (
+                <p className="checkout-error" role="alert" aria-live="assertive">
+                  {serverError || quote.error}
                 </p>
               )}
 
@@ -403,13 +440,13 @@ export default function PaymentPage({ config }) {
                   type="button"
                   className="payment-pay-btn"
                   data-testid="payment-pay"
-                  disabled={phase !== "idle" || !ready || quote.loading}
+                  disabled={phase !== "idle" || !ready || quote.loading || Boolean(quote.error)}
                   onClick={() => placeOrder()}
                 >
                   {payLabel}
                 </button>
               ) : (
-                <button type="submit" className="payment-pay-btn" data-testid="payment-pay" disabled={phase !== "idle" || !ready || quote.loading}>
+                <button type="submit" className="payment-pay-btn" data-testid="payment-pay" disabled={phase !== "idle" || !ready || quote.loading || Boolean(quote.error)}>
                   {payLabel}
                 </button>
               )}

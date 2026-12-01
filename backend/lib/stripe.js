@@ -1,8 +1,7 @@
 "use strict";
 // Stripe Checkout (hosted payment page) in TEST MODE.
 // - Enabled only when STRIPE_SECRET_KEY is set.
-// - Live keys (sk_live_/rk_live_) are REFUSED unless the owner explicitly sets
-//   STRIPE_LIVE_MODE_APPROVED=true after merchant onboarding.
+// - Live keys (sk_live_/rk_live_) are always refused.
 // - Card data never touches the SHOES server: customers pay on Stripe's page.
 // - Orders become "paid" only from a signature-verified webhook.
 
@@ -20,8 +19,8 @@ function keyMode(key = process.env.STRIPE_SECRET_KEY || "") {
 function stripeStatus() {
   const mode = keyMode();
   if (mode === "none") return { enabled: false, reason: "STRIPE_SECRET_KEY not set" };
-  if (mode === "live" && process.env.STRIPE_LIVE_MODE_APPROVED !== "true") {
-    return { enabled: false, reason: "Live Stripe key refused (live payments are not approved)" };
+  if (mode === "live") {
+    return { enabled: false, reason: "Live Stripe key refused (SHOES supports demo and test payments only)" };
   }
   if (mode === "unknown") return { enabled: false, reason: "STRIPE_SECRET_KEY has an unexpected format" };
   if (!process.env.STRIPE_WEBHOOK_SECRET) {

@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-const DEV_OPEN_URL = "http://shoes.localhost:5173/";
+const DEV_OPEN_URL = "http://127.0.0.1:5173/";
 
 export default defineConfig({
   plugins: [react()],

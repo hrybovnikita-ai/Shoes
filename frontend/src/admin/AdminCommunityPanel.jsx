@@ -26,8 +26,20 @@ export default function AdminCommunityPanel() {
   }, [getToken]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+    try {
+      const token = await getToken();
+      const data = await shoesAPI.adminCommunityReports(token);
+      if (!cancelled) setReports(data.reports || []);
+    } catch (err) {
+      if (!cancelled) setError(err.message);
+    } finally {
+      if (!cancelled) setLoading(false);
+    }
+    })();
+    return () => { cancelled = true; };
+  }, [getToken]);
 
   async function moderate(postId, status) {
     setBusy(`${postId}-${status}`);

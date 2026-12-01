@@ -115,6 +115,26 @@ test("guest demo order: server pricing, stock, receipt token, PDF, cancel", asyn
   assert.equal((await api(base, "PATCH", `/orders/${o.id}/cancel`, { headers: { "x-receipt-token": tok } })).status, 409);
 });
 
+test("demo order ignores card fields and never echoes a PAN", async () => {
+  const r = await api(base, "POST", "/orders", {
+    body: {
+      ...order({ items: [{ id: 6, size: 42, quantity: 1 }] }),
+      cardNumber: "4242424242424242",
+      cvc: "123",
+      cvv: "123",
+      pan: "5555555555554444",
+    },
+  });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.order.paymentProvider, "demo");
+  assert.equal(r.body.order.paymentStatus, "demo");
+  const dump = JSON.stringify(r.body);
+  assert.equal(dump.includes("4242424242424242"), false);
+  assert.equal(dump.includes("5555555555554444"), false);
+  const row = (await pool.query("SELECT * FROM shoes_orders WHERE id=$1", [r.body.order.id])).rows[0];
+  assert.equal(JSON.stringify(row).includes("4242"), false);
+});
+
 test("checkout validation returns field errors", async () => {
   const r = await api(base, "POST", "/orders", {
     body: order({ customer: customer({ email: "nope", phone: "x", shippingAddress: { street: "", city: "", country: "", postalCode: "!" } }) }),

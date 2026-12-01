@@ -109,7 +109,7 @@ export default function ProductCard({ product, favorite, onFavorite, onOpen, onQ
             disabled={product.fromApi && product.stock === 0}
             onClick={() => onQuickView(product)}
           >
-            {product.fromApi && product.stock === 0 ? "Sold out" : "+ Add to Cart"}
+            + Add to Cart
           </button>
         </div>
       </div>

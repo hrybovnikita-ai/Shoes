@@ -51,8 +51,28 @@ export default function SwapPage({ products = [] }) {
   }, [getToken, isSignedIn, notify, productId, sizeFilter]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+    try {
+      const token = isSignedIn ? await getToken() : null;
+      const params = {};
+      if (sizeFilter) params.sizeEu = sizeFilter;
+      if (productId) params.productId = productId;
+      const data = await shoesAPI.swapListings(params, token);
+      if (!cancelled) setListings(data.listings || []);
+      if (isSignedIn) {
+        const [m, o] = await Promise.all([shoesAPI.mySwapListings(token), shoesAPI.mySwapOffers(token)]);
+        if (!cancelled) setMine(m.listings || []);
+        if (!cancelled) setOffers(o.offers || []);
+      }
+    } catch (err) {
+      if (!cancelled) notify(err.message, { type: "error" });
+    } finally {
+      if (!cancelled) setLoading(false);
+    }
+    })();
+    return () => { cancelled = true; };
+  }, [getToken, isSignedIn, notify, productId, sizeFilter]);
 
   async function createListing(e) {
     e.preventDefault();

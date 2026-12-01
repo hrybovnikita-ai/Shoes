@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { shoesAPI } from "../api";
-import { useAuth } from "../auth/AuthContext";
 import { formatDate } from "../lib/format";
 
 export default function AdminDropsPanel() {
-  const { getToken } = useAuth();
   const [drops, setDrops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -23,8 +21,19 @@ export default function AdminDropsPanel() {
   }, []);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+    try {
+      const data = await shoesAPI.dropsCalendar({});
+      if (!cancelled) setDrops(data.drops || []);
+    } catch (err) {
+      if (!cancelled) setError(err.message);
+    } finally {
+      if (!cancelled) setLoading(false);
+    }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   return (
     <section className="admin-panel returns-panel-glass">
