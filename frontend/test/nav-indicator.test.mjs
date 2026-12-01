@@ -154,3 +154,40 @@ test("primary nav indicator stays vertically stable during rapid route changes",
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+test("mobile drawer stacks above scrim, shows links, and closes on navigate", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(`${base}/__nav_test`, { waitUntil: "networkidle" });
+  await page.locator(".menu-btn").click();
+  await page.waitForSelector(".header--menu-open");
+  await page.waitForSelector(".nav-links.open");
+
+  const shop = page.locator(".nav-links.open .nav-primary-item", { hasText: "Shop" });
+  assert.ok(await shop.isVisible(), "Shop link should be visible in mobile drawer");
+
+  const stack = await page.evaluate(() => {
+    const drawer = document.querySelector(".nav-links.open");
+    const scrim = document.querySelector(".nav-scrim");
+    const header = document.querySelector(".header");
+    const dz = drawer ? parseInt(getComputedStyle(drawer).zIndex, 10) || 0 : 0;
+    const sz = scrim ? parseInt(getComputedStyle(scrim).zIndex, 10) || 0 : 0;
+    const hz = header ? parseInt(getComputedStyle(header).zIndex, 10) || 0 : 0;
+    return {
+      hz,
+      sz,
+      dz,
+      headerOpen: header?.classList.contains("header--menu-open"),
+      scrimVisible: !!scrim,
+    };
+  });
+  assert.ok(stack.scrimVisible && stack.headerOpen);
+  assert.ok(stack.hz > stack.sz, `header z-index ${stack.hz} must exceed scrim ${stack.sz}`);
+
+  await shop.click();
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="current-path"]')?.textContent === "/shop",
+  );
+  await page.waitForFunction(() => !document.querySelector(".nav-links.open"));
+  assert.equal(await page.getByTestId("current-path").textContent(), "/shop");
+  await page.close();
+});

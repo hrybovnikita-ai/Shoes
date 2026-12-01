@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
@@ -102,6 +103,19 @@ export default function SiteHeader({ go, path, cartCount, favoritesCount, onOpen
   }, []);
 
   useEffect(() => {
+    // Close drawer on browser back/forward or programmatic route changes outside `nav()`.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync UI overlay with router location
+    setMobileMenu(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    document.documentElement.dataset.navOpen = mobileMenu ? "true" : "";
+    return () => {
+      delete document.documentElement.dataset.navOpen;
+    };
+  }, [mobileMenu]);
+
+  useEffect(() => {
     if (!mobileMenu) return undefined;
     const esc = (e) => e.key === "Escape" && setMobileMenu(false);
     const prev = document.body.style.overflow;
@@ -136,20 +150,26 @@ export default function SiteHeader({ go, path, cartCount, favoritesCount, onOpen
 
   return (
     <>
-      {mobileMenu && (
-        <button
-          type="button"
-          className="nav-scrim"
-          aria-label="Close navigation menu"
-          onClick={() => setMobileMenu(false)}
-        />
-      )}
+      <AnimatePresence>
+        {mobileMenu && (
+          <motion.button
+            type="button"
+            className="nav-scrim"
+            aria-label="Close navigation menu"
+            onClick={() => setMobileMenu(false)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+          />
+        )}
+      </AnimatePresence>
       <div className="announcement">
         FREE SHIPPING ON ORDERS OVER $150
         <span>✦</span>
         NEW COLLECTION AVAILABLE NOW
       </div>
-      <header className="header">
+      <header className={`header${mobileMenu ? " header--menu-open" : ""}`}>
         <nav className="nav container" aria-label="Main">
           <a
             className="logo"
@@ -162,7 +182,29 @@ export default function SiteHeader({ go, path, cartCount, favoritesCount, onOpen
             SHOES<span>.</span>
           </a>
 
-          <div className={`nav-links ${mobileMenu ? "open" : ""}`} id="main-menu">
+          <motion.div
+            className={`nav-links${mobileMenu ? " open" : ""}`}
+            id="main-menu"
+            role={mobileMenu ? "dialog" : undefined}
+            aria-modal={mobileMenu ? true : undefined}
+            aria-label={mobileMenu ? "Site menu" : undefined}
+            initial={mobileMenu ? { opacity: 0, y: -14 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.8 }}
+          >
+            {mobileMenu && (
+              <div className="mobile-menu-head">
+                <span className="mobile-menu-title">Menu</span>
+                <button
+                  type="button"
+                  className="mobile-menu-close"
+                  aria-label="Close menu"
+                  onClick={() => setMobileMenu(false)}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
             <PrimaryNavLinks go={nav} />
             {mobileMenu && (
               <div className="mobile-only-links">
@@ -185,7 +227,7 @@ export default function SiteHeader({ go, path, cartCount, favoritesCount, onOpen
                 </button>
               </div>
             )}
-          </div>
+          </motion.div>
 
           <div className="nav-actions">
             {user ? <NotificationBell /> : null}
