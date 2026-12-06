@@ -183,3 +183,27 @@ test("hot-path indexes from 021 exist", async () => {
   );
   assert.equal(rows.length, 4);
 });
+
+test("catalog SKU indexes and EU 36-46 variants from 022", async () => {
+  const { rows: indexes } = await pool.query(
+    `SELECT indexname FROM pg_indexes
+     WHERE schemaname = 'public'
+       AND indexname IN (
+         'shoes_products_sku_uidx',
+         'shoes_products_brand_name_color_uidx',
+         'shoes_products_brand_idx',
+         'shoes_variants_sku_uidx'
+       )`
+  );
+  assert.equal(indexes.length, 4);
+  const { rows: skus } = await pool.query(
+    `SELECT COUNT(*)::int AS n FROM shoes_products WHERE sku IS NULL OR btrim(sku) = ''`
+  );
+  assert.equal(skus[0].n, 0);
+  const { rows: sizes } = await pool.query(
+    `SELECT COUNT(DISTINCT size)::int AS n
+     FROM shoes_variants
+     WHERE product_id = 1 AND size BETWEEN 36 AND 46`
+  );
+  assert.equal(sizes[0].n, 11);
+});

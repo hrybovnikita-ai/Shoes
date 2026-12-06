@@ -46,6 +46,7 @@ function demoProduct({
   const copy = PRODUCT_COPY[id] || {};
   const base = {
     id,
+    sku: `SHOES-${String(id).padStart(4, "0")}`,
     slug,
     name,
     brand,

@@ -43,20 +43,27 @@ function ProductDetails({
   const { id } = useParams();
   const catalogProduct = products.find((item) => String(item.id) === String(id));
   const [detail, setDetail] = useState(null);
-  const product = catalogProduct || detail?.product;
+  const product = detail?.product || catalogProduct;
   const detailLoading = !catalogProduct && !loading && !catalogOffline && !catalogError && !detail;
   const detailError = catalogError || detail?.error || "";
   const notFound = Boolean(detail?.notFound);
 
   useEffect(() => {
-    if (catalogProduct || loading || catalogOffline || catalogError) return undefined;
+    if (loading || catalogOffline || catalogError) return undefined;
     let active = true;
     shoesAPI.getProduct(id).then((data) => {
-      if (active) setDetail(data?.product
-        ? { product: { ...data.product, fromApi: true } }
-        : { notFound: true });
-    }).catch((error) => {
       if (!active) return;
+      if (data?.product) {
+        setDetail((prev) => {
+          const cached = products.find((item) => String(item.id) === String(id));
+          const base = prev?.product || cached || {};
+          return { product: { ...base, ...data.product, fromApi: true } };
+        });
+      } else if (!products.some((item) => String(item.id) === String(id))) {
+        setDetail({ notFound: true });
+      }
+    }).catch((error) => {
+      if (!active || products.some((item) => String(item.id) === String(id))) return;
       setDetail(error?.status === 404 ? { notFound: true } : {
         error: error?.message || (isConnectionFailure(error?.status)
           ? "The store is temporarily unavailable. Please try again."
@@ -64,7 +71,8 @@ function ProductDetails({
       });
     });
     return () => { active = false; };
-  }, [id, catalogProduct, loading, catalogOffline, catalogError]);
+    // Intentionally omit `products` identity — refetch only when route/load state changes.
+  }, [id, loading, catalogOffline, catalogError]);
 
   const inventory = useInventory(product?.id);
   const [sizeGuide, setSizeGuide] = useState(false);
@@ -170,7 +178,7 @@ function ProductDetails({
           category: product.category,
           color: product.color,
           image: slides[0]?.url || product.image,
-          sku: `SHOES-${String(product.id).padStart(4, "0")}`,
+          sku: product.sku || product.slug || `SHOES-${String(product.id).padStart(4, "0")}`,
           offers: {
             "@type": "Offer",
             priceCurrency: "USD",
@@ -405,7 +413,7 @@ function ProductDetails({
             value={`${product.sizes?.us?.length ? `US ${product.sizes.us.join(", ")}` : "See guide"}${product.sizes?.uk?.length ? ` · UK ${product.sizes.uk.join(", ")}` : ""}`}
           />
           {product.gender && <Spec icon="⚥" term="Gender" value={product.gender} />}
-          <Spec icon="⌖" term="SKU" value={product.slug || `SHOES-${String(product.id).padStart(4, "0")}`} />
+          <Spec icon="⌖" term="SKU" value={product.sku || product.slug || `SHOES-${String(product.id).padStart(4, "0")}`} />
           <Spec icon="✓" term="Availability" value={info.label} />
         </div>
 

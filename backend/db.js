@@ -29,19 +29,28 @@ function sslConfig(url) {
   return { rejectUnauthorized: true };
 }
 
-function sessionGuardOptions() {
+function isNeonPooler(url) {
+  try {
+    return String(new URL(url).hostname).includes("-pooler.");
+  } catch {
+    return false;
+  }
+}
+
+function sessionGuardOptions(url) {
+  const app = String(process.env.PG_APP_NAME || "shoes-api").replace(/[^\w.-]+/g, "_").slice(0, 64);
+  // Neon transaction poolers reject statement_timeout / lock_timeout as startup options.
+  if (isNeonPooler(url)) return `-c application_name=${app}`;
   const statementMs = Number(process.env.PG_STATEMENT_TIMEOUT_MS);
   const lockMs = Number(process.env.PG_LOCK_TIMEOUT_MS);
   const statement = Number.isFinite(statementMs) && statementMs > 0 ? Math.floor(statementMs) : 15_000;
   const lock = Number.isFinite(lockMs) && lockMs > 0 ? Math.floor(lockMs) : 8_000;
-  const app = String(process.env.PG_APP_NAME || "shoes-api").replace(/[^\w.-]+/g, "_").slice(0, 64);
-  // Applied at connection start (avoids racing SET queries on Pool 'connect').
   return `-c statement_timeout=${statement} -c lock_timeout=${lock} -c application_name=${app}`;
 }
 
 function connectionStringWithGuards(url) {
   const u = new URL(url);
-  const guards = sessionGuardOptions();
+  const guards = sessionGuardOptions(url);
   const existing = u.searchParams.get("options");
   u.searchParams.set("options", existing ? `${existing} ${guards}` : guards);
   return u.toString();
@@ -118,24 +127,43 @@ async function withTransaction(fn, { isolationLevel } = {}) {
   }
 }
 
-// Seeds the original demo catalog. ON CONFLICT DO NOTHING: never overwrites
-// existing product rows (prices / stock edited in the DB are preserved).
+const VARIANT_EU_SIZES = [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46];
+
+// Seeds size-level stock rows for EU 36–46. Never overwrites existing variant stock.
 async function seedVariants(client = pool) {
   const table = await client.query("SELECT to_regclass('shoes_variants') AS t");
   if (!table.rows[0].t) return;
   const { rows } = await client.query("SELECT id, stock, color FROM shoes_products ORDER BY id");
   for (const p of rows) {
-    const sizes = [38, 39, 40, 41, 42, 43, 44];
-    let remaining = Number(p.stock) || 0;
-    for (let i = 0; i < sizes.length; i++) {
-      const qty = i === sizes.length - 1 ? remaining : Math.min(remaining, Math.max(1, Math.floor((p.stock || 0) / sizes.length)));
-      remaining -= qty;
-      if (qty <= 0) continue;
+    const existing = await client.query(
+      "SELECT size FROM shoes_variants WHERE product_id = $1 AND lower(color) = lower($2)",
+      [p.id, p.color]
+    );
+    const have = new Set(existing.rows.map((r) => Number(r.size)));
+    if (have.size === 0) {
+      let remaining = Number(p.stock) || 0;
+      for (let i = 0; i < VARIANT_EU_SIZES.length; i++) {
+        const qty =
+          i === VARIANT_EU_SIZES.length - 1
+            ? remaining
+            : Math.min(remaining, Math.max(0, Math.floor((Number(p.stock) || 0) / VARIANT_EU_SIZES.length)));
+        remaining -= qty;
+        await client.query(
+          `INSERT INTO shoes_variants(product_id, size, color, stock)
+           VALUES ($1,$2,$3,$4)
+           ON CONFLICT (product_id, size, color) DO NOTHING`,
+          [p.id, VARIANT_EU_SIZES[i], p.color, Math.max(0, qty)]
+        );
+      }
+      continue;
+    }
+    for (const size of VARIANT_EU_SIZES) {
+      if (have.has(size)) continue;
       await client.query(
         `INSERT INTO shoes_variants(product_id, size, color, stock)
-         VALUES ($1,$2,$3,$4)
+         VALUES ($1,$2,$3,0)
          ON CONFLICT (product_id, size, color) DO NOTHING`,
-        [p.id, sizes[i], p.color, qty]
+        [p.id, size, p.color]
       );
     }
   }
@@ -149,40 +177,83 @@ async function catalogColumnsReady(client) {
   return rows.length > 0;
 }
 
+async function skuColumnReady(client) {
+  const { rows } = await client.query(
+    `SELECT 1 FROM information_schema.columns
+     WHERE table_schema='public' AND table_name='shoes_products' AND column_name='sku' LIMIT 1`
+  );
+  return rows.length > 0;
+}
+
 async function seedProducts(client = pool) {
   const expanded = await catalogColumnsReady(client);
+  const hasSku = expanded && (await skuColumnReady(client));
   const customizable = products.filter((p) => p.customizable).map((p) => p.id);
   for (const p of products) {
+    const sku = p.sku || `SHOES-${String(p.id).padStart(4, "0")}`;
     if (expanded) {
-      await client.query(
-        `INSERT INTO shoes_products
-           (id, slug, name, brand, category, gender, price, old_price, color, colors, materials, description,
-            size_eu, size_us, size_uk, images, rating, stock, image, customizable)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13::jsonb,$14::jsonb,$15::jsonb,$16::jsonb,$17,$18,$19,$20)
-         ON CONFLICT (id) DO NOTHING`,
-        [
-          p.id,
-          p.slug,
-          p.name,
-          p.brand,
-          p.category,
-          p.gender,
-          p.price,
-          p.oldPrice,
-          p.color,
-          JSON.stringify(p.colors || [p.color]),
-          p.materials,
-          p.description,
-          JSON.stringify(p.sizeEu),
-          JSON.stringify(p.sizeUs),
-          JSON.stringify(p.sizeUk),
-          JSON.stringify(p.images || [p.image]),
-          p.rating,
-          p.stock,
-          p.image,
-          Boolean(p.customizable),
-        ]
-      );
+      if (hasSku) {
+        await client.query(
+          `INSERT INTO shoes_products
+             (id, sku, slug, name, brand, category, gender, price, old_price, color, colors, materials, description,
+              size_eu, size_us, size_uk, images, rating, stock, image, customizable)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14::jsonb,$15::jsonb,$16::jsonb,$17::jsonb,$18,$19,$20,$21)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            p.id,
+            sku,
+            p.slug,
+            p.name,
+            p.brand,
+            p.category,
+            p.gender,
+            p.price,
+            p.oldPrice,
+            p.color,
+            JSON.stringify(p.colors || [p.color]),
+            p.materials,
+            p.description,
+            JSON.stringify(p.sizeEu),
+            JSON.stringify(p.sizeUs),
+            JSON.stringify(p.sizeUk),
+            JSON.stringify(p.images || [p.image]),
+            p.rating,
+            p.stock,
+            p.image,
+            Boolean(p.customizable),
+          ]
+        );
+      } else {
+        await client.query(
+          `INSERT INTO shoes_products
+             (id, slug, name, brand, category, gender, price, old_price, color, colors, materials, description,
+              size_eu, size_us, size_uk, images, rating, stock, image, customizable)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13::jsonb,$14::jsonb,$15::jsonb,$16::jsonb,$17,$18,$19,$20)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            p.id,
+            p.slug,
+            p.name,
+            p.brand,
+            p.category,
+            p.gender,
+            p.price,
+            p.oldPrice,
+            p.color,
+            JSON.stringify(p.colors || [p.color]),
+            p.materials,
+            p.description,
+            JSON.stringify(p.sizeEu),
+            JSON.stringify(p.sizeUs),
+            JSON.stringify(p.sizeUk),
+            JSON.stringify(p.images || [p.image]),
+            p.rating,
+            p.stock,
+            p.image,
+            Boolean(p.customizable),
+          ]
+        );
+      }
     } else {
       await client.query(
         `INSERT INTO shoes_products
@@ -227,30 +298,55 @@ async function syncProductImages(client = pool) {
 async function syncCatalogMetadata(client = pool) {
   const expanded = await catalogColumnsReady(client);
   if (!expanded) return 0;
+  const hasSku = await skuColumnReady(client);
   let count = 0;
   for (const p of products) {
     const images = JSON.stringify(p.gallery || p.images || [p.image]);
     const colors = JSON.stringify(p.colors || [p.color]);
+    const sku = p.sku || `SHOES-${String(p.id).padStart(4, "0")}`;
     const { rowCount } = await client.query(
-      `UPDATE shoes_products SET
-         slug = $2, name = $3, brand = $4, category = $5, gender = $6,
-         color = $7, colors = $8::jsonb, materials = $9, description = $10,
-         image = $11, images = $12::jsonb
-       WHERE id = $1`,
-      [
-        p.id,
-        p.slug,
-        p.name,
-        p.brand,
-        p.category,
-        p.gender,
-        p.color,
-        colors,
-        p.materials,
-        p.description,
-        p.image,
-        images,
-      ]
+      hasSku
+        ? `UPDATE shoes_products SET
+             slug = $2, name = $3, brand = $4, category = $5, gender = $6,
+             color = $7, colors = $8::jsonb, materials = $9, description = $10,
+             image = $11, images = $12::jsonb,
+             sku = COALESCE(shoes_products.sku, $13)
+           WHERE id = $1`
+        : `UPDATE shoes_products SET
+             slug = $2, name = $3, brand = $4, category = $5, gender = $6,
+             color = $7, colors = $8::jsonb, materials = $9, description = $10,
+             image = $11, images = $12::jsonb
+           WHERE id = $1`,
+      hasSku
+        ? [
+            p.id,
+            p.slug,
+            p.name,
+            p.brand,
+            p.category,
+            p.gender,
+            p.color,
+            colors,
+            p.materials,
+            p.description,
+            p.image,
+            images,
+            sku,
+          ]
+        : [
+            p.id,
+            p.slug,
+            p.name,
+            p.brand,
+            p.category,
+            p.gender,
+            p.color,
+            colors,
+            p.materials,
+            p.description,
+            p.image,
+            images,
+          ]
     );
     if (rowCount) count += rowCount;
   }
@@ -305,8 +401,10 @@ function productRow(p) {
   const gallery = manifest.gallery?.length > 1 ? manifest.gallery : stored.gallery;
   const images = [...new Set(gallery.map((g) => g.url).filter(Boolean))];
   const copy = PRODUCT_COPY[p.id] || {};
+  const sku = p.sku || `SHOES-${String(p.id).padStart(4, "0")}`;
   return {
     id: p.id,
+    sku,
     slug: p.slug || null,
     name: p.name,
     brand: p.brand,
@@ -416,6 +514,8 @@ module.exports = {
   orderRow,
   parseItems,
   sslConfig,
+  isNeonPooler,
+  VARIANT_EU_SIZES,
   CANCELLABLE_STATUSES,
   NON_CANCELLABLE_FULFILLMENT,
 };

@@ -188,43 +188,101 @@ const PRODUCT_SELECT = `
              WHERE o.status IN ('DEMO_CONFIRMED', 'PAID')
              GROUP BY 1) s ON s.product_id = p.id`;
 
+function parseListLimit(raw, fallback = null) {
+  if (raw == null || raw === "") return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1) return fallback;
+  return Math.min(n, 100);
+}
+
+function parseListOffset(raw) {
+  if (raw == null || raw === "") return 0;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0) return 0;
+  return Math.min(n, 10_000);
+}
+
+async function queryProductsSql(filters) {
+  const values = [];
+  const add = (v) => {
+    values.push(v);
+    return `$${values.length}`;
+  };
+  const where = [];
+  if (filters.search) {
+    const term = add(`%${filters.search}%`);
+    where.push(
+      `lower(coalesce(p.name,'')||' '||coalesce(p.brand,'')||' '||coalesce(p.category,'')||' '||coalesce(p.color,'')||' '||coalesce(p.description,'')||' '||coalesce(p.sku,'')) LIKE ${term}`
+    );
+  }
+  if (filters.category) where.push(`lower(p.category)=lower(${add(filters.category)})`);
+  if (filters.brand) where.push(`lower(p.brand)=lower(${add(filters.brand)})`);
+  if (filters.gender) where.push(`lower(coalesce(p.gender,''))=lower(${add(filters.gender)})`);
+  if (Number.isFinite(filters.minPrice)) where.push(`p.price>=${add(filters.minPrice)}`);
+  if (Number.isFinite(filters.maxPrice) && filters.maxPrice > 0) where.push(`p.price<=${add(filters.maxPrice)}`);
+  if (filters.inStock) where.push("p.stock>0");
+  const clause = where.length ? ` WHERE ${where.join(" AND ")}` : "";
+  const order = {
+    "price-asc": "p.price ASC, p.id ASC",
+    "price-desc": "p.price DESC, p.id ASC",
+    rating: "p.rating DESC NULLS LAST, p.id ASC",
+    newest: "p.id DESC",
+    "best-selling": "units_sold DESC, p.id ASC",
+  }[filters.sort] || "p.id ASC";
+
+  const countRes = await pool.query(`SELECT COUNT(*)::int AS n FROM shoes_products p${clause}`, values);
+  const limit = filters.limit != null ? filters.limit : null;
+  const offset = filters.offset || 0;
+  let sql = `${PRODUCT_SELECT}${clause} ORDER BY ${order}`;
+  if (limit != null) {
+    sql += ` LIMIT ${add(limit)} OFFSET ${add(offset)}`;
+  }
+  const { rows } = await pool.query(sql, values);
+  return { count: countRes.rows[0].n, products: rows.map(productRow), limit, offset };
+}
+
 const getProducts = wrap(async (req, res) => {
-  let products = await cacheService.cachedProducts(async () =>
-    (await pool.query(PRODUCT_SELECT)).rows.map(productRow)
-  );
   const search = str(req.query.search).toLowerCase().slice(0, 100);
-  const category = str(req.query.category).toLowerCase();
-  const brand = str(req.query.brand).toLowerCase();
-  const gender = str(req.query.gender).toLowerCase();
+  const categoryRaw = str(req.query.category);
+  const brandRaw = str(req.query.brand);
+  const genderRaw = str(req.query.gender);
+  const category = categoryRaw && categoryRaw.toLowerCase() !== "all" ? categoryRaw : "";
+  const brand = brandRaw && brandRaw.toLowerCase() !== "all" ? brandRaw : "";
+  const gender = genderRaw && genderRaw.toLowerCase() !== "all" ? genderRaw : "";
   const { sort, inStock } = req.query;
   const minPrice = Number(req.query.minPrice);
   const maxPrice = Number(req.query.maxPrice);
+  const limit = parseListLimit(req.query.limit);
+  const offset = parseListOffset(req.query.offset);
+  const useSql =
+    Boolean(search || category || brand || gender || inStock === "true" || sort || limit != null) ||
+    Number.isFinite(minPrice) ||
+    (Number.isFinite(maxPrice) && maxPrice > 0);
 
-  if (search) {
-    products = products.filter((p) =>
-      `${p.name} ${p.brand} ${p.category} ${p.color} ${p.description || ""}`.toLowerCase().includes(search)
-    );
+  if (useSql) {
+    const result = await queryProductsSql({
+      search,
+      category,
+      brand,
+      gender,
+      sort,
+      inStock: inStock === "true",
+      minPrice: Number.isFinite(minPrice) ? minPrice : undefined,
+      maxPrice: Number.isFinite(maxPrice) ? maxPrice : undefined,
+      limit,
+      offset,
+    });
+    return res.json({
+      success: true,
+      count: result.count,
+      products: result.products,
+      ...(result.limit != null ? { limit: result.limit, offset: result.offset } : {}),
+    });
   }
-  if (category && category !== "all") products = products.filter((p) => p.category.toLowerCase() === category);
-  if (brand && brand !== "all") products = products.filter((p) => p.brand.toLowerCase() === brand);
-  if (gender && gender !== "all") {
-    const g = gender.toLowerCase();
-    products = products.filter((p) => String(p.gender || "").toLowerCase() === g);
-  }
-  if (Number.isFinite(minPrice)) products = products.filter((p) => p.price >= minPrice);
-  if (Number.isFinite(maxPrice) && maxPrice > 0) products = products.filter((p) => p.price <= maxPrice);
-  if (inStock === "true") products = products.filter((p) => p.stock > 0);
 
-  const sorters = {
-    "price-asc": (a, b) => a.price - b.price,
-    "price-desc": (a, b) => b.price - a.price,
-    rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0),
-    newest: (a, b) => b.id - a.id,
-    "best-selling": (a, b) => (b.unitsSold || 0) - (a.unitsSold || 0) || a.id - b.id,
-  };
-  if (sorters[sort]) products.sort(sorters[sort]);
-  else products.sort((a, b) => a.id - b.id);
-
+  const products = await cacheService.cachedProducts(async () =>
+    (await pool.query(`${PRODUCT_SELECT} ORDER BY p.id`)).rows.map(productRow)
+  );
   res.json({ success: true, count: products.length, products });
 });
 

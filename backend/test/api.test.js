@@ -43,8 +43,17 @@ test("health, config and API index", async () => {
 test("product listing, search, filters, sorting, details, related", async () => {
   const all = await api(base, "GET", "/products");
   assert.equal(all.body.count, 82);
+  assert.ok(all.body.products.every((p) => p.sku && p.sizes?.eu?.includes(36) && p.sizes?.eu?.includes(46)));
   const s = await api(base, "GET", "/products?search=jordan");
   assert.ok(s.body.products.some((p) => /jordan/i.test(p.name)));
+  const nike = await api(base, "GET", "/products?brand=Nike");
+  assert.equal(nike.body.count, 25);
+  assert.ok(nike.body.products.every((p) => p.brand === "Nike"));
+  const page = await api(base, "GET", "/products?brand=Nike&limit=5&offset=5&sort=price-asc");
+  assert.equal(page.body.count, 25);
+  assert.equal(page.body.products.length, 5);
+  assert.equal(page.body.limit, 5);
+  assert.equal(page.body.offset, 5);
   const cat = await api(base, "GET", "/products?category=Running");
   assert.ok(cat.body.products.length >= 2);
   assert.ok(cat.body.products.every((p) => p.category === "Running"));
@@ -56,6 +65,7 @@ test("product listing, search, filters, sorting, details, related", async () => 
   const one = await api(base, "GET", "/products/3");
   assert.equal(one.body.product.name, "Nike Air Jordan");
   assert.equal(one.body.product.brand, "Jordan");
+  assert.equal(one.body.product.sku, "SHOES-0003");
   assert.equal((await api(base, "GET", "/products/999")).status, 404);
   assert.equal((await api(base, "GET", "/products/abc")).status, 404);
   const rel = await api(base, "GET", "/products/3/related");
