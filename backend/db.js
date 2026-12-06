@@ -29,12 +29,45 @@ function sslConfig(url) {
   return { rejectUnauthorized: true };
 }
 
+function sessionGuardOptions() {
+  const statementMs = Number(process.env.PG_STATEMENT_TIMEOUT_MS);
+  const lockMs = Number(process.env.PG_LOCK_TIMEOUT_MS);
+  const statement = Number.isFinite(statementMs) && statementMs > 0 ? Math.floor(statementMs) : 15_000;
+  const lock = Number.isFinite(lockMs) && lockMs > 0 ? Math.floor(lockMs) : 8_000;
+  const app = String(process.env.PG_APP_NAME || "shoes-api").replace(/[^\w.-]+/g, "_").slice(0, 64);
+  // Applied at connection start (avoids racing SET queries on Pool 'connect').
+  return `-c statement_timeout=${statement} -c lock_timeout=${lock} -c application_name=${app}`;
+}
+
+function connectionStringWithGuards(url) {
+  const u = new URL(url);
+  const guards = sessionGuardOptions();
+  const existing = u.searchParams.get("options");
+  u.searchParams.set("options", existing ? `${existing} ${guards}` : guards);
+  return u.toString();
+}
+
+function poolOptions(url) {
+  const max = Number(process.env.PG_POOL_MAX);
+  const idle = Number(process.env.PG_IDLE_TIMEOUT_MS);
+  const connectMs = Number(process.env.PG_CONNECT_TIMEOUT_MS);
+  // Neon serverless + Vercel: keep pools small, recycle idle clients quickly.
+  return {
+    connectionString: connectionStringWithGuards(url),
+    ssl: sslConfig(url),
+    max: Number.isFinite(max) && max > 0 ? Math.min(max, 20) : 5,
+    idleTimeoutMillis: Number.isFinite(idle) && idle >= 0 ? idle : 10_000,
+    connectionTimeoutMillis: Number.isFinite(connectMs) && connectMs > 0 ? connectMs : 10_000,
+    allowExitOnIdle: true,
+  };
+}
+
 let realPool = null;
 function getPool() {
   if (realPool) return realPool;
   const url = process.env.DATABASE_URL;
   if (!url) throw new DbNotConfiguredError();
-  realPool = new Pool({ connectionString: url, ssl: sslConfig(url), max: Number(process.env.PG_POOL_MAX) || 5 });
+  realPool = new Pool(poolOptions(url));
   realPool.on("error", (err) => console.error("SHOES db pool error:", err.message));
   return realPool;
 }
@@ -50,7 +83,40 @@ const pool = {
   query: lazy((...args) => getPool().query(...args)),
   connect: lazy(() => getPool().connect()),
   end: () => (realPool ? realPool.end() : Promise.resolve()),
+  totalCount: () => (realPool ? realPool.totalCount : 0),
+  idleCount: () => (realPool ? realPool.idleCount : 0),
+  waitingCount: () => (realPool ? realPool.waitingCount : 0),
 };
+
+/** Run work in a single transaction; always ROLLBACK on error and release the client. */
+async function withTransaction(fn, { isolationLevel } = {}) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    if (isolationLevel) {
+      const allowed = new Set([
+        "READ COMMITTED",
+        "REPEATABLE READ",
+        "SERIALIZABLE",
+      ]);
+      const level = String(isolationLevel).toUpperCase();
+      if (!allowed.has(level)) throw new Error(`Unsupported isolation level: ${isolationLevel}`);
+      await client.query(`SET TRANSACTION ISOLATION LEVEL ${level}`);
+    }
+    const result = await fn(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (err) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      /* ignore rollback errors */
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
+}
 
 // Seeds the original demo catalog. ON CONFLICT DO NOTHING: never overwrites
 // existing product rows (prices / stock edited in the DB are preserved).
@@ -340,6 +406,8 @@ module.exports = {
   getPool,
   DbNotConfiguredError,
   pool,
+  poolOptions,
+  withTransaction,
   seedProducts,
   seedVariants,
   syncProductImages,

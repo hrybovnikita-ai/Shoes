@@ -140,4 +140,48 @@ async function purgeExpired() {
   return { purged: removed, dir };
 }
 
-module.exports = { createBackupRun, verifyLatest, listRuns, purgeExpired, tableReady, backupDir };
+/**
+ * Non-destructive recovery readiness check: verifies a dump file exists,
+ * matches the recorded checksum, and looks like a PostgreSQL plain SQL dump.
+ * Does NOT restore or mutate the live database.
+ */
+async function validateRecoveryArtifact(runId) {
+  const { rows } = await pool.query(`SELECT * FROM shoes_backup_runs WHERE id = $1`, [runId]);
+  const row = rows[0];
+  if (!row) return { ok: false, reason: "not_found" };
+  const file = row.meta?.path;
+  if (!file) return { ok: false, reason: "no_path", id: String(row.id) };
+  try {
+    const buf = await fs.readFile(file);
+    const checksum = crypto.createHash("sha256").update(buf).digest("hex");
+    if (row.checksum_sha256 && checksum !== row.checksum_sha256) {
+      return { ok: false, reason: "checksum_mismatch", id: String(row.id) };
+    }
+    const head = buf.subarray(0, Math.min(buf.length, 4096)).toString("utf8");
+    const looksLikeDump =
+      /PostgreSQL database dump/i.test(head) ||
+      /CREATE TABLE/i.test(head) ||
+      /SET statement_timeout/i.test(head);
+    if (!looksLikeDump) return { ok: false, reason: "not_sql_dump", id: String(row.id) };
+    return {
+      ok: true,
+      id: String(row.id),
+      bytes: buf.length,
+      checksum,
+      recoveryHint:
+        "Restore only onto a disposable Neon branch with psql/pg_restore — never against production in-place.",
+    };
+  } catch (err) {
+    return { ok: false, reason: "read_failed", error: err.message, id: String(row.id) };
+  }
+}
+
+module.exports = {
+  createBackupRun,
+  verifyLatest,
+  listRuns,
+  purgeExpired,
+  validateRecoveryArtifact,
+  tableReady,
+  backupDir,
+};

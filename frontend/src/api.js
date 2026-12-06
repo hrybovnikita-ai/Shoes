@@ -564,6 +564,33 @@ export const shoesAPI = {
     }),
 
   // ========================================
+  // CART (account sync)
+  // ========================================
+
+  getCart: (token) =>
+    request("/me/cart", {
+      token,
+    }),
+
+  mergeCart: (items, token) =>
+    request("/me/cart/merge", {
+      method: "POST",
+      body: json({
+        items,
+      }),
+      token,
+    }),
+
+  putCart: (items, token) =>
+    request("/me/cart", {
+      method: "PUT",
+      body: json({
+        items,
+      }),
+      token,
+    }),
+
+  // ========================================
   // IDENTITY LINKING
   // ========================================
 

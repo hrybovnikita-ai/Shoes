@@ -151,10 +151,40 @@ function readCart() {
     : [];
 }
 
-export function useCart() {
+function cartPayload(items) {
+  return (Array.isArray(items) ? items : [])
+    .filter((item) => item && item.id != null)
+    .map((item) => ({
+      id: item.id,
+      quantity: Math.max(1, Math.min(10, Number(item.quantity) || 1)),
+      ...(item.size != null ? { size: item.size } : {}),
+      ...(item.color ? { color: item.color } : {}),
+      ...(item.designId ? { designId: item.designId } : {}),
+      ...(item.name ? { name: item.name } : {}),
+      ...(item.brand ? { brand: item.brand } : {}),
+      ...(item.image ? { image: item.image } : {}),
+      ...(item.price != null ? { price: item.price } : {}),
+      ...(item.designName ? { designName: item.designName } : {}),
+      ...(item.category ? { category: item.category } : {}),
+    }));
+}
+
+export function useCart({ user, getToken } = {}) {
   const [cart, setCart] = useState(readCart);
+  const syncedFor = useRef(null);
+  const skipNextPersist = useRef(false);
+  const cartRef = useRef(cart);
 
   useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
+
+  useEffect(() => {
+    if (skipNextPersist.current) {
+      skipNextPersist.current = false;
+      save(KEYS.cart, cart);
+      return;
+    }
     save(KEYS.cart, cart);
   }, [cart]);
 
@@ -164,6 +194,48 @@ export function useCart() {
         setCart(readCart());
       }),
     [],
+  );
+
+  // Merge device cart with account cart when the user signs in.
+  useEffect(() => {
+    const key = user ? `${user.provider}:${user.uid}` : null;
+    if (!key || !getToken || syncedFor.current === key) return;
+    syncedFor.current = key;
+    let active = true;
+
+    async function syncCart() {
+      try {
+        const token = await getToken();
+        if (!token || !active) return;
+        const local = cartPayload(readCart());
+        const response = await shoesAPI.mergeCart(local, token);
+        if (!active) return;
+        const merged = Array.isArray(response.items) ? response.items : local;
+        skipNextPersist.current = true;
+        setCart(merged);
+        save(KEYS.cart, merged);
+      } catch {
+        // Local cart remains available offline / on sync failure.
+      }
+    }
+
+    syncCart();
+    return () => {
+      active = false;
+    };
+  }, [user, getToken]);
+
+  const persistAccount = useCallback(
+    async (next) => {
+      if (!user || !getToken) return;
+      try {
+        const token = await getToken();
+        if (token) await shoesAPI.putCart(cartPayload(next), token);
+      } catch {
+        // Device cart already saved; account sync can retry on next sign-in.
+      }
+    },
+    [user, getToken],
   );
 
   const add = useCallback((product, { size, color, quantity = 1, designId, designName } = {}) => {
@@ -183,27 +255,28 @@ export function useCart() {
     setCart((current) => {
       const existing = current.find((item) => sameVariant(item, line));
 
-      if (!existing) {
-        return [...current, line];
-      }
-
-      return current.map((item) =>
-        sameVariant(item, line)
-          ? {
-              ...item,
-              quantity: Math.min(
-                10,
-                (Number(item.quantity) || 1) + line.quantity,
-              ),
-            }
-          : item,
-      );
+      const next = !existing
+        ? [...current, line]
+        : current.map((item) =>
+            sameVariant(item, line)
+              ? {
+                  ...item,
+                  quantity: Math.min(
+                    10,
+                    (Number(item.quantity) || 1) + line.quantity,
+                  ),
+                }
+              : item,
+          );
+      cartRef.current = next;
+      void persistAccount(next);
+      return next;
     });
-  }, []);
+  }, [persistAccount]);
 
   const update = useCallback((target, quantity) => {
-    setCart((current) =>
-      current
+    setCart((current) => {
+      const next = current
         .map((item) =>
           sameVariant(item, target)
             ? {
@@ -212,17 +285,27 @@ export function useCart() {
               }
             : item,
         )
-        .filter((item) => item.quantity > 0),
-    );
-  }, []);
+        .filter((item) => item.quantity > 0);
+      cartRef.current = next;
+      void persistAccount(next);
+      return next;
+    });
+  }, [persistAccount]);
 
   const remove = useCallback((target) => {
-    setCart((current) => current.filter((item) => !sameVariant(item, target)));
-  }, []);
+    setCart((current) => {
+      const next = current.filter((item) => !sameVariant(item, target));
+      cartRef.current = next;
+      void persistAccount(next);
+      return next;
+    });
+  }, [persistAccount]);
 
   const clear = useCallback(() => {
+    cartRef.current = [];
     setCart([]);
-  }, []);
+    void persistAccount([]);
+  }, [persistAccount]);
 
   const count = cart.reduce(
     (sum, item) => sum + (Number(item.quantity) || 1),

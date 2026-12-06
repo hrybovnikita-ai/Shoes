@@ -263,7 +263,10 @@ export default function App() {
   // Store hooks
   const catalog = useCatalog();
   const config = useConfig();
-  const cart = useCart();
+  const cart = useCart({
+    user,
+    getToken,
+  });
 
   const favorites = useFavorites({
     user,

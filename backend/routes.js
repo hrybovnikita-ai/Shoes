@@ -126,6 +126,16 @@ router.post("/me/favorites/:id", writeLimit, requireAuth, c.addFavorite);
 router.delete("/me/favorites/:id", writeLimit, requireAuth, c.removeFavorite);
 
 // ========================================
+// CART (signed-in cross-device sync)
+// ========================================
+
+router.get("/me/cart", readLimit, requireAuth, c.getCart);
+
+router.put("/me/cart", writeLimit, requireAuth, c.putCart);
+
+router.post("/me/cart/merge", writeLimit, requireAuth, c.mergeCart);
+
+// ========================================
 // IDENTITY LINKING
 // ========================================
 

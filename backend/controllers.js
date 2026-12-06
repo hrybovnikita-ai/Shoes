@@ -121,6 +121,7 @@ const index = (req, res) =>
       "GET /api/me (auth)",
       "GET /api/me/orders (auth)",
       "GET|PUT /api/me/favorites (auth)",
+      "GET|PUT /api/me/cart | POST /api/me/cart/merge (auth)",
       "POST /api/me/link-identity (auth)",
       "POST /api/me/orders/claim/request (auth)",
       "POST /api/me/orders/claim/confirm (auth)",
@@ -929,6 +930,134 @@ const removeFavorite = wrap(async (req, res) => {
   res.json({ success: true, productIds: await favoriteIds(req.user.id) });
 });
 
+// ---------- Cross-device cart (signed-in only; guests stay local) ----------
+
+function sanitizeCartItems(raw) {
+  if (!Array.isArray(raw)) return null;
+  if (raw.length > 40) return null;
+  const out = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const id = Number(item.id);
+    if (!Number.isInteger(id) || id <= 0 || id >= 2 ** 31) continue;
+    const quantity = Math.max(1, Math.min(10, Number(item.quantity) || 1));
+    const size = item.size == null || item.size === "" ? null : Number(item.size);
+    if (size != null && (!Number.isFinite(size) || size < 30 || size > 60)) continue;
+    const color =
+      typeof item.color === "string" && item.color.trim() && item.color.length <= 64
+        ? item.color.trim()
+        : null;
+    const designId =
+      typeof item.designId === "string" && /^[0-9a-f-]{36}$/i.test(item.designId)
+        ? item.designId
+        : null;
+    const line = {
+      id,
+      quantity,
+      ...(size != null ? { size } : {}),
+      ...(color ? { color } : {}),
+      ...(designId ? { designId } : {}),
+      ...(typeof item.name === "string" && item.name.length <= 200 ? { name: item.name } : {}),
+      ...(typeof item.brand === "string" && item.brand.length <= 100 ? { brand: item.brand } : {}),
+      ...(typeof item.image === "string" && item.image.length <= 500 ? { image: item.image } : {}),
+      ...(Number.isFinite(Number(item.price)) ? { price: Number(item.price) } : {}),
+      ...(typeof item.designName === "string" && item.designName.length <= 120
+        ? { designName: item.designName }
+        : {}),
+    };
+    out.push(line);
+  }
+  return out;
+}
+
+function cartVariantKey(item) {
+  return [item.id, item.size ?? "", item.color ?? "", item.designId ?? ""].join("|");
+}
+
+function mergeCartLines(local, remote) {
+  const map = new Map();
+  for (const item of [...(remote || []), ...(local || [])]) {
+    const key = cartVariantKey(item);
+    const prev = map.get(key);
+    if (!prev) {
+      map.set(key, { ...item });
+      continue;
+    }
+    map.set(key, {
+      ...prev,
+      ...item,
+      quantity: Math.min(10, Math.max(Number(prev.quantity) || 1, Number(item.quantity) || 1)),
+    });
+  }
+  return [...map.values()].slice(0, 40);
+}
+
+async function readCartRow(userId) {
+  const table = await pool.query("SELECT to_regclass('public.shoes_carts') AS t");
+  if (!table.rows[0]?.t) return [];
+  const { rows } = await pool.query("SELECT items FROM shoes_carts WHERE user_id = $1", [userId]);
+  const items = rows[0]?.items;
+  return Array.isArray(items) ? items : [];
+}
+
+const getCart = wrap(async (req, res) => {
+  res.json({ success: true, items: await readCartRow(req.user.id) });
+});
+
+// Merge local device cart with the account cart, persist the union, return result.
+const mergeCart = wrap(async (req, res) => {
+  const local = sanitizeCartItems(req.body?.items);
+  if (local == null) return fail(res, 400, "items must be an array (max 40)");
+  const table = await pool.query("SELECT to_regclass('public.shoes_carts') AS t");
+  if (!table.rows[0]?.t) return fail(res, 503, "Cart sync is not available yet");
+
+  const remote = await readCartRow(req.user.id);
+  const merged = mergeCartLines(local, remote);
+  // Drop lines whose product no longer exists (isolation / catalog drift).
+  const ids = [...new Set(merged.map((i) => i.id))];
+  const existing = ids.length
+    ? (
+        await pool.query("SELECT id FROM shoes_products WHERE id = ANY($1::int[])", [ids])
+      ).rows.map((r) => r.id)
+    : [];
+  const existingSet = new Set(existing);
+  const clean = merged.filter((i) => existingSet.has(i.id));
+
+  await pool.query(
+    `INSERT INTO shoes_carts (user_id, items, updated_at)
+     VALUES ($1, $2::jsonb, NOW())
+     ON CONFLICT (user_id) DO UPDATE
+       SET items = EXCLUDED.items, updated_at = NOW()`,
+    [req.user.id, JSON.stringify(clean)]
+  );
+  res.json({ success: true, items: clean });
+});
+
+const putCart = wrap(async (req, res) => {
+  const items = sanitizeCartItems(req.body?.items);
+  if (items == null) return fail(res, 400, "items must be an array (max 40)");
+  const table = await pool.query("SELECT to_regclass('public.shoes_carts') AS t");
+  if (!table.rows[0]?.t) return fail(res, 503, "Cart sync is not available yet");
+
+  const ids = [...new Set(items.map((i) => i.id))];
+  const existing = ids.length
+    ? (
+        await pool.query("SELECT id FROM shoes_products WHERE id = ANY($1::int[])", [ids])
+      ).rows.map((r) => r.id)
+    : [];
+  const existingSet = new Set(existing);
+  const clean = items.filter((i) => existingSet.has(i.id));
+
+  await pool.query(
+    `INSERT INTO shoes_carts (user_id, items, updated_at)
+     VALUES ($1, $2::jsonb, NOW())
+     ON CONFLICT (user_id) DO UPDATE
+       SET items = EXCLUDED.items, updated_at = NOW()`,
+    [req.user.id, JSON.stringify(clean)]
+  );
+  res.json({ success: true, items: clean });
+});
+
 // ---------- Explicit identity linking (Firebase <-> Clerk) ----------
 
 const linkIdentity = wrap(async (req, res) => {
@@ -976,8 +1105,26 @@ const linkIdentity = wrap(async (req, res) => {
       await client.query('UPDATE shoes_price_alerts SET active=FALSE WHERE user_id=$1',[fold.id]);
       await client.query("UPDATE shoes_reservations SET status='released' WHERE user_id=$1 AND status='active'",[fold.id]);
       await client.query("UPDATE shoes_orders SET user_id = $1, updated_at = NOW() WHERE user_id = $2", [keep.id, fold.id]);
+      {
+        const cartTable = await client.query("SELECT to_regclass('public.shoes_carts') AS t");
+        if (cartTable.rows[0]?.t) {
+          const carts = await client.query(
+            "SELECT user_id, items FROM shoes_carts WHERE user_id = ANY($1::bigint[])",
+            [[keep.id, fold.id]]
+          );
+          const byUser = new Map(carts.rows.map((r) => [String(r.user_id), Array.isArray(r.items) ? r.items : []]));
+          const mergedItems = mergeCartLines(byUser.get(String(fold.id)) || [], byUser.get(String(keep.id)) || []);
+          await client.query(
+            `INSERT INTO shoes_carts (user_id, items, updated_at)
+             VALUES ($1, $2::jsonb, NOW())
+             ON CONFLICT (user_id) DO UPDATE SET items = EXCLUDED.items, updated_at = NOW()`,
+            [keep.id, JSON.stringify(mergedItems)]
+          );
+          await client.query("DELETE FROM shoes_carts WHERE user_id = $1", [fold.id]);
+        }
+      }
       await client.query(
-        `INSERT INTO shoes_favorites (user_id, product_id, created_at)
+         `INSERT INTO shoes_favorites (user_id, product_id, created_at)
          SELECT $1, product_id, created_at FROM shoes_favorites WHERE user_id = $2 ON CONFLICT DO NOTHING`,
         [keep.id, fold.id]
       );
@@ -1236,6 +1383,9 @@ module.exports = {
   mergeFavorites,
   addFavorite,
   removeFavorite,
+  getCart,
+  mergeCart,
+  putCart,
   linkIdentity,
   requestClaim,
   confirmClaim,
